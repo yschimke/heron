@@ -188,7 +188,8 @@ fun PostEmbed(
                         )
                     }
 
-                    Timeline.Presentation.Text.WithEmbed -> if (rcCard != null) RcCardSlot(
+                    // SensitiveContentBox only overlays; it does not blur, so a hidden card is not drawn.
+                    Timeline.Presentation.Text.WithEmbed -> if (rcCard != null && !isBlurred) RcCardSlot(
                         card = rcCard,
                         postUri = postUri,
                         modifier = Modifier
