@@ -24,6 +24,7 @@ import ee.schimke.livery.client.Bindings
 import ee.schimke.livery.client.Clock
 import ee.schimke.livery.client.EventSink
 import ee.schimke.livery.client.GitHubReleaseSource
+import ee.schimke.livery.client.ImageResolver
 import ee.schimke.livery.client.KtorFetcher
 import ee.schimke.livery.client.MemoryBlobStore
 import ee.schimke.livery.client.MemoryKeyValueStore
@@ -111,6 +112,9 @@ internal object RcCards {
 
     const val SlotId = "timeline"
 
+    /** The hosts card images load from: Bluesky's image CDN. */
+    private val ImageHosts = setOf("cdn.bsky.app")
+
     /** The `app:vote` action of `social/poll@1`. */
     private const val VoteAction = "app:vote"
 
@@ -130,6 +134,29 @@ internal object RcCards {
         val host: LiveryHost,
         val planner: SlotPlanner,
     )
+
+    /**
+     * Plans one of Heron's own cards ([StandardCards]) for [contract], keyed by [itemId], with the
+     * catalog's current design for it.
+     */
+    suspend fun plan(
+        livery: Livery,
+        contract: String,
+        itemId: String,
+        data: JsonObject,
+        theme: Bindings,
+    ): PlanResult = try {
+        livery.planner.forAppData(
+            query = TemplateQuery(contract = contract, caps = InApp),
+            data = data,
+            extra = theme,
+            decisionId = itemId,
+        )
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        PlanResult.Fallback(e.message ?: "unplayable card")
+    }
 
     /**
      * Plans [card] for the post at [postUri], with [data] bound to its contract and [theme] for
@@ -221,10 +248,11 @@ internal object RcCards {
                     TrustPolicy.Signed(listOf(trustedKey))
             else -> return null
         }
+        // Heron's client, so catalog and image downloads get the same TLS checks as the API.
+        val fetcher = KtorFetcher(client = platformHttpClient { liveryDefaults() })
         val repository = TemplateRepository(
             source = source,
-            // Heron's client, so catalog downloads get the same TLS checks as the API.
-            fetcher = KtorFetcher(client = platformHttpClient { liveryDefaults() }),
+            fetcher = fetcher,
             crypto = crypto,
             trust = trust,
             blobs = MemoryBlobStore(),
@@ -252,6 +280,13 @@ internal object RcCards {
                 actions = actions,
                 events = events,
                 clock = clock,
+                // Avatars, banners and link thumbnails, as the AppView serves them.
+                images = ImageResolver(
+                    repository = repository,
+                    fetcher = fetcher,
+                    crypto = crypto,
+                    directHosts = ImageHosts,
+                ),
             ),
             planner = SlotPlanner(repository, events, clock),
         )

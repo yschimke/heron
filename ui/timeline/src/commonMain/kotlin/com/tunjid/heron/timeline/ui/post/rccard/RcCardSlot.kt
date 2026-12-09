@@ -69,3 +69,38 @@ private data class CardData(
     val data: JsonObject,
     val theme: Bindings,
 )
+
+/**
+ * Draws one of Heron's own cards ([StandardCards]) from the signed catalog's template for
+ * [contract], or [fallback], Heron's composable for it, wherever the catalog can't: where cards
+ * can't play, before the catalog has a template for [contract], or when [data] is null or doesn't
+ * bind. [key] identifies what the card shows, so each keeps its own slot.
+ */
+@Composable
+internal fun StandardCardSlot(
+    contract: String,
+    key: String,
+    data: JsonObject?,
+    modifier: Modifier = Modifier,
+    fallback: @Composable () -> Unit,
+) {
+    val livery = RcCards.livery ?: return fallback()
+    if (data == null) return fallback()
+    val theme = MaterialTheme.colorScheme.toLiveryTheme()
+    LiverySlot(
+        item = key,
+        data = CardData(data, theme),
+        host = livery.host,
+        modifier = modifier,
+        fallback = { fallback() },
+        slotId = RcCards.SlotId,
+    ) {
+        RcCards.plan(
+            livery = livery,
+            contract = contract,
+            itemId = key,
+            data = data,
+            theme = theme,
+        )
+    }
+}

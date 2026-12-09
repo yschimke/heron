@@ -1,7 +1,27 @@
 # Card templates
 
-The Livery catalog the timeline plays Remote Compose cards from. `catalog/` is a `livery build`
-source tree; `designs/poll-card` is Livery 0.29.0's sample poll for `social/poll@1`.
+The Livery catalog the timeline draws Remote Compose cards from: Heron's own cards, and the cards
+posts carry.
+
+| Contract | Design | Draws |
+| --- | --- | --- |
+| `heron/link@1` | `link-card` | a plain link's preview (not GIFs, blurred previews or the media presentations) |
+| `heron/record@1` | `record-card` | an embedded feed, list, starter pack or labeler |
+| `heron/quote@1` | `quote-card` | a quoted post with only text; quotes with media or embeds stay native |
+| `social/poll@1` | `poll-card` | a poll a post carries (Livery 0.29.0's sample, committed as built) |
+
+`catalog/` is the hand-written source: `catalog.json`, the contracts, and each design's
+`design.json`. Heron's designs are Kotlin, in
+[`src/test/kotlin/.../HeronCardDesigns.kt`](src/test/kotlin/com/tunjid/heron/rccards/HeronCardDesigns.kt),
+written with Livery's `livery-capture-cmp`. `./gradlew :rc-cards:cardCatalog` captures them against
+their contracts and lays them over `catalog/` as `build/catalog`; their `.rc` files are build
+output, never committed. A design that reads a value its contract doesn't declare fails
+`./gradlew :rc-cards:test`.
+
+In the app, `StandardCardSlot` draws each card from the catalog, and falls back to Heron's own
+composable while the catalog has no template for it, where cards can't play (iOS for now), or when
+its data doesn't bind. The templates have no actions: taps go to the card frame around them, as
+before.
 
 It is published, signed, as assets of this repository's `rc-cards` release by
 [`scripts/rc-cards/publish-catalog.sh`](../scripts/rc-cards/publish-catalog.sh), from
@@ -27,5 +47,5 @@ To publish by hand: `scripts/rc-cards/publish-catalog.sh`, or with your own key
 ## Trying a template
 
 On desktop, an unsigned catalog skips the key: build one with
-`livery build rc-cards/catalog /tmp/catalog`, serve it (`python3 -m http.server -d /tmp/catalog 8765`)
+`./gradlew :rc-cards:cardCatalog && livery build rc-cards/build/catalog /tmp/catalog`, serve it (`python3 -m http.server -d /tmp/catalog 8765`)
 and run with `HERON_RC_CATALOG=http://127.0.0.1:8765/`.

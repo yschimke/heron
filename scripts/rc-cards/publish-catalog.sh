@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds rc-cards/catalog with the Livery CLI, signs its manifest and uploads it to this
-# repository's `rc-cards` release, where the app's GitHubReleaseSource reads it.
+# Captures Heron's card designs and builds the catalog (`:rc-cards:cardCatalog`, rc-cards/catalog
+# with the captured designs), builds it with the Livery CLI, signs its manifest and uploads it to
+# this repository's `rc-cards` release, where the app's GitHubReleaseSource reads it.
 #
 #   scripts/rc-cards/publish-catalog.sh                                     # development key
 #   LIVERY_KEY_FILE=heron.key LIVERY_KEY_ID=heron scripts/rc-cards/publish-catalog.sh
@@ -38,7 +39,9 @@ curl -fsSL -o "$work/livery.zip" \
 unzip -q "$work/livery.zip" -d "$work"
 livery="$work/livery-${LIVERY_VERSION}/bin/livery"
 
-"$livery" build "$root/rc-cards/catalog" "$work/out" \
+(cd "$root" && ./gradlew --quiet :rc-cards:cardCatalog)
+
+"$livery" build "$root/rc-cards/build/catalog" "$work/out" \
   --key "$LIVERY_KEY_FILE" --key-id "$LIVERY_KEY_ID" \
   --github "$REPO" --tag "$TAG" --inspect
 

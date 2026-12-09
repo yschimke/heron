@@ -173,6 +173,7 @@ ktor-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor"
 livery-client = { group = "ee.schimke.composeai", name = "livery-client", version.ref = "livery" }
 livery-compose = { group = "ee.schimke.composeai", name = "livery-compose", version.ref = "livery" }
 livery-compose-material3 = { group = "ee.schimke.composeai", name = "livery-compose-material3", version.ref = "livery" }
+livery-capture-cmp = { group = "ee.schimke.composeai", name = "livery-capture-cmp", version.ref = "livery" }
 ktor-client-android = { group = "io.ktor", name = "ktor-client-android", version.ref = "ktor" }
 ktor-client-okhttp = { group = "io.ktor", name = "ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-darwin = { group = "io.ktor", name = "ktor-client-darwin", version.ref = "ktor" }

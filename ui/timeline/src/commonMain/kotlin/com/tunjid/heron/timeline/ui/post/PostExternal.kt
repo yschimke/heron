@@ -52,6 +52,8 @@ import com.tunjid.heron.media.images.ImageArgs
 import com.tunjid.heron.timeline.ui.PostAction
 import com.tunjid.heron.timeline.ui.event.Event
 import com.tunjid.heron.timeline.ui.post.feature.FeatureContainer
+import com.tunjid.heron.timeline.ui.post.rccard.StandardCardSlot
+import com.tunjid.heron.timeline.ui.post.rccard.StandardCards
 import com.tunjid.heron.timeline.ui.standard.Document
 import com.tunjid.heron.timeline.ui.standard.Publication
 import com.tunjid.heron.timeline.ui.withEmbeddingPostUriPrefix
@@ -116,7 +118,8 @@ internal fun PostExternalEmbed(
                 is RcCard,
                 is StandardDocument,
                 -> onUriClicked(feature.uri)
-                null -> Unit
+                // A plain link opens in the browser too.
+                null -> onUriClicked(feature.uri)
             }
         },
     ) {
@@ -129,14 +132,29 @@ internal fun PostExternalEmbed(
                 externalRecord is RcCard ||
                 !isTextPresentation
 
-            if (showContentPreview) ContentPreview(
-                feature = feature,
-                isBlurred = isBlurred,
-                sharedElementPrefix = sharedElementPrefix,
-                postUri = postUri,
-                gif = gif,
-                presentation = presentation,
+            val contentPreview: @Composable () -> Unit = {
+                ContentPreview(
+                    feature = feature,
+                    isBlurred = isBlurred,
+                    sharedElementPrefix = sharedElementPrefix,
+                    postUri = postUri,
+                    gif = gif,
+                    presentation = presentation,
+                )
+            }
+            // A plain link draws from the catalog's link card where it can. GIFs, blurred
+            // previews and the media presentations keep Heron's own.
+            val playsLinkCard = externalRecord == null &&
+                gif == null &&
+                !isBlurred &&
+                presentation == Timeline.Presentation.Text.WithEmbed
+            if (playsLinkCard) StandardCardSlot(
+                contract = StandardCards.Link,
+                key = "${postUri.uri}#link",
+                data = remember(feature) { StandardCards.link(feature) },
+                fallback = contentPreview,
             )
+            else if (showContentPreview) contentPreview()
             if (isTextPresentation) externalRecord?.onEachRecord { count, index, record ->
                 if (count > 1 && index > 0) HorizontalDivider()
                 when (record) {
