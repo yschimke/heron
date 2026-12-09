@@ -45,11 +45,19 @@ kotlin {
                 implementation(libs.kotlinx.datetime)
                 implementation(libs.kotlinx.serialization.json)
 
+                implementation(libs.ktor.core)
+                implementation(libs.rc.player.compose)
+
                 implementation(libs.tunjid.tiler.tiler)
                 implementation(libs.tunjid.tiler.compose)
 
                 implementation(libs.lifecycle.multiplatform.viewmodel)
                 implementation(libs.lifecycle.multiplatform.viewmodel.compose)
+            }
+        }
+        commonTest {
+            dependencies {
+                implementation(kotlin("test"))
             }
         }
     }

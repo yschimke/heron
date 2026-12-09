@@ -51,6 +51,7 @@ okhttp = "5.5.1"
 okio = "3.18.2"
 ozone-atproto = "0.3.5"
 ozone-bluesky-lexicons = "2026.11.21"
+rc-player = "4.7.0"
 savedstate-multiplatform = "1.4.0"
 spotless = "8.10.4"
 tunjid-state-holder = "2.0.2"
@@ -189,6 +190,7 @@ okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhtt
 okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
 ozone-atproto-runtime = { group = "sh.christian.ozone", name = "api-gen-runtime", version.ref = "ozone-atproto" }
 ozone-bluesky-lexicons = { group = "sh.christian.ozone", name = "lexicons", version.ref = "ozone-bluesky-lexicons" }
+rc-player-compose = { group = "ee.schimke.composeai", name = "rc-player-compose", version.ref = "rc-player" }
 skiko = { module = "org.jetbrains.skiko:skiko", version.ref = "skiko" }
 tunjid-composables = { group = "com.tunjid.composables", name = "composables", version.ref = "tunjid-composables" }
 tunjid-mutator-core-common = { group = "com.tunjid.mutator", name = "core", version.ref = "tunjid-state-holder" }
