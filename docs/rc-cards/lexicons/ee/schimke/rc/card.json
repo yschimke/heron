@@ -4,11 +4,16 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A card: data for a Livery contract, drawn by a signed template the reader's app already trusts. See docs/rc-cards/README.md.",
+      "description": "A card that changes after posting: a live draft or Remote Compose stream, or a card that is updated. A post links to it through its link card, at https://rc.schimke.ee/p/<actor>/c/<rkey>. A card that never changes goes inside the post instead, as an ee.schimke.rc.defs#payload. See docs/rc-cards/README.md.",
       "key": "tid",
       "record": {
         "type": "object",
-        "required": ["contract", "data", "text", "createdAt"],
+        "required": [
+          "contract",
+          "data",
+          "text",
+          "createdAt"
+        ],
         "properties": {
           "contract": {
             "type": "string",
@@ -40,16 +45,30 @@
             "maxLength": 3000,
             "description": "Plain text for readers without the template, and for search, moderation and accessibility."
           },
-          "createdAt": { "type": "string", "format": "datetime" }
+          "createdAt": {
+            "type": "string",
+            "format": "datetime"
+          }
         }
       }
     },
     "live": {
       "type": "object",
-      "required": ["url", "stream"],
+      "required": [
+        "url",
+        "stream"
+      ],
       "properties": {
-        "url": { "type": "string", "format": "uri", "description": "The stream's endpoint (rc-players RC_STREAM.md, or its long-poll binding)." },
-        "stream": { "type": "string", "maxLength": 20, "description": "The stream id, unsigned decimal." }
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "The stream's endpoint (rc-players RC_STREAM.md, or its long-poll binding)."
+        },
+        "stream": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "The stream id, unsigned decimal."
+        }
       }
     }
   }

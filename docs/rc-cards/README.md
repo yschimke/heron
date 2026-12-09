@@ -7,18 +7,36 @@ through [Livery](https://github.com/yschimke/livery), without an app release.
 
 ## The shape of it
 
-- **A card is a record of data.** `ee.schimke.rc.card` ([lexicon](lexicons/ee/schimke/rc/card.json))
-  lives in the author's repository and names a Livery contract (`social/poll@1`) and the data for
-  it, plus plain `text` for every client that can't draw it. It carries no UI.
+- **A card is data inside the post.** An ordinary `app.bsky.feed.post` carries the card under an
+  extra `"ee.schimke.rc.card"` key, as an `ee.schimke.rc.defs#payload`
+  ([lexicon](lexicons/ee/schimke/rc/defs.json)). The payload names a Livery contract
+  (`social/poll@1`), the data for it, and plain `text` for every client that can't draw it. It
+  carries no UI. Heron reads it with the post, so drawing a card needs no second fetch.
+- **A card that changes is its own record.** Posts are effectively immutable on Bluesky: an edited
+  post isn't reliably re-indexed, and editing changes the reference that replies and likes point
+  at. So a card that changes after posting, such as a live draft, is an `ee.schimke.rc.card` record
+  ([lexicon](lexicons/ee/schimke/rc/card.json)) in the author's repository. The post links to it
+  through its link card.
 - **The UI is a signed template.** Heron trusts one or more Livery catalogs, each signed with
   Ed25519 by a key built into the app. A card draws only in a template from a trusted catalog that
   is eligible for the contract. A post can never bring its own document to run.
 - **Answers are records too.** A vote is an `ee.schimke.rc.action`
-  ([lexicon](lexicons/ee/schimke/rc/action.json)) in the voter's own repository, naming the card and
-  one of its contract's actions.
-- **The post is ordinary.** `app.bsky.feed.post`, with the card's text and a link to the card's
-  page, which Heron resolves to the record the way it resolves atmo.rsvp links to calendar events.
-  The Bluesky app and other clients show the link card.
+  ([lexicon](lexicons/ee/schimke/rc/action.json)) in the voter's own repository, naming the post
+  (or card record) and one of its contract's actions.
+
+## What other clients see
+
+Clients ignore fields they don't know, so the Bluesky app and every other client see an ordinary
+post: its text and its link card.
+
+- **The thumbnail is a snapshot of the card.** Posting a card renders it once with the RC player and
+  uses the PNG as the link card's thumbnail, so a poll still looks like a poll, just not a live one.
+- **The text stands alone.** "Lunch? 🌮 or 🍜" works without the card, and it is what search,
+  moderation and screen readers read.
+- **The link opens the card page**, which can draw the card with the Wasm player. Voting there
+  needs an AT Protocol login on the page; without it, other clients can look but not vote.
+- **The card never replaces the `embed`.** A custom embed type would leave other clients with
+  nothing but the text.
 
 ## Why Livery
 
@@ -44,9 +62,10 @@ plays that template or only its text.
 
 ## How Heron plays a card
 
-1. **Resolve.** The post's link resolves to `at://<actor>/ee.schimke.rc.card/<rkey>`. Heron stores
-   the record beside the post as it stores an event (`SaveExternalEmbedAssociatedRecords`), as an
-   `RcCard : Record.Embeddable.External`.
+1. **Read.** An inline card arrives with the post, on `Post.Record.rcCard`. A card record is linked
+   from the post's link card, `https://rc.schimke.ee/p/<actor>/c/<rkey>`. Heron resolves it to
+   `at://<actor>/ee.schimke.rc.card/<rkey>` and stores it beside the post, as it stores an atmo.rsvp
+   event, as an `RcCard : Record.Embeddable.External`.
 2. **Plan.** In `PostExternalEmbed`, `LiverySlot(item = card.uri, data = card.data + tallies)` asks
    Livery's planner for the contract's template, binds the data, and draws it. If nothing plays
    (an unknown contract, data that doesn't bind, no trusted template), the card's `text` shows in
@@ -72,8 +91,9 @@ A card is a template plus data, so polls, scores and check-ins never need a docu
 streams and changesets in rc-players
 ([RC_STREAM.md](https://github.com/yschimke/rc-players/blob/main/docs/design/RC_STREAM.md)) are
 for documents that are not a template: a **live draft**, the composer's own UI as the author
-writes it, or an **AI reply** composed as a model writes it. The card's `live` field names such a
-stream while it lasts. When it ends, the card is fixed data again.
+writes it, or an **AI reply** composed as a model writes it. These are the cards that need their
+own record: its `live` field names the stream while it lasts. When it ends, the card is fixed data
+again.
 
 Measured on a four-option poll card, written with keyed rows on rc-players' creation stack:
 
@@ -81,7 +101,7 @@ Measured on a four-option poll card, written with keyed rows on rc-players' crea
 - **Edits.** An edit was 29–37 B.
 - **Live votes.** Each vote that came back down the stream as a changeset was 29 B.
 
-Livery's data binding is simpler still for cards, so the record carries data, and changesets stay
+Livery's data binding is simpler still for cards, so the post carries data, and changesets stay
 for live documents. The measuring test is on rc-players' `agent/festive-babbage-10bvah` branch
 (`RcAtprotoCardTest`).
 
@@ -129,10 +149,10 @@ are tied to Heron's app id and won't reach a fork.
 
 - **A signed catalog**, published as GitHub releases: `livery keygen`, then `livery build … --github`.
   Its public key is built into the fork.
-- **A way to post a card.** Until the composer can make one, a short script creates the
-  `ee.schimke.rc.card` record and the post that links to it.
-- **The card page**, at `https://<host>/p/<actor>/c/<rkey>`: the link card other clients show, and
-  what Heron resolves. A static page is enough to start.
+- **A way to post a card.** Until the composer can make one, a short script writes the post with
+  its card and a snapshot thumbnail.
+- **The card page** on `rc.schimke.ee`: the link card other clients show. A static page is enough
+  to start. Card records also need `/p/<actor>/c/<rkey>`, the link Heron resolves.
 - **Tallies**, from a backlink index or the card host above. Without either, each person sees only
   their own vote.
 
@@ -142,9 +162,8 @@ see the tallies change.
 ## Order of work
 
 1. ~~**A document in a post.**~~ Done on this branch.
-2. **The card record in the data layer.** Add the lexicons to `data/lexicons/schemas`, plus
-   `RcCard`, its entity and saver, and link resolution. Heron's CONTRIBUTING asks for data-layer
-   changes first, in their own PR.
+2. **Cards in the data layer**, in its own PR as Heron's CONTRIBUTING asks: #3. It reads inline
+   cards with the post, and card records through their link.
 3. **Livery in the timeline.** A `TemplateRepository` with the fork's catalog and key, a
    `LiveryHost` in `ui/timeline`, and `LiverySlot` in place of step 1's `RcCard`.
 4. **Votes and tallies.** `app:vote` to `ee.schimke.rc.action` through the `WriteQueue`, with
