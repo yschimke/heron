@@ -148,12 +148,14 @@ internal class RcLongPoll(
                     "$url/next?stream=${stream.toULong()}&held=${held.toULong()}" +
                         "&features=${RcStreamMessage.FEATURE_REMAP}",
                 )
-                failures = 0
                 when {
                     response.status == HttpStatusCode.NoContent -> emptyList()
                     response.status.isSuccess() ->
                         RcStreamMessage.decodeFrames(response.readRawBytes())
                     else -> error("${response.status}")
+                }.also {
+                    // Only an answer the player can use resets the backoff.
+                    failures = 0
                 }
             } catch (e: CancellationException) {
                 throw e
