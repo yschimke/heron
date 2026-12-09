@@ -164,8 +164,12 @@ see the tallies change.
 1. ~~**A document in a post.**~~ Done on this branch.
 2. **Cards in the data layer**, in its own PR as Heron's CONTRIBUTING asks: #3. It reads inline
    cards with the post, and card records through their link.
-3. **Livery in the timeline.** A `TemplateRepository` with the fork's catalog and key, a
-   `LiveryHost` in `ui/timeline`, and `LiverySlot` in place of step 1's `RcCard`.
+3. **Livery in the timeline**: #4. `RcCardSlot` plays an inline card through `LiverySlot`,
+   themed from the Material colour scheme, with the link card as its fallback. Votes are marked
+   locally for now. On desktop, `HERON_RC_CATALOG=<url>` loads an unsigned development catalog
+   (`livery build <catalog> <out>`, served over HTTP). Signed releases turn on once the catalog's
+   public key is set in `RcCardCatalog.trustedKey`. iOS shows the link card until Livery has an
+   iOS Ed25519 verifier.
 4. **Votes and tallies.** `app:vote` to `ee.schimke.rc.action` through the `WriteQueue`, with
    tallies from a backlink index first.
 5. **Posting a card** from the composer, starting with a poll.
