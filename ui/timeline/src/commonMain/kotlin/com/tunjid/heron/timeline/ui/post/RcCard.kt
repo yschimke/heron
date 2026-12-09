@@ -30,12 +30,13 @@ import ee.schimke.composeai.rcplayer.compose.RcComposePlayer
 import ee.schimke.composeai.rcplayer.compose.RcPreparedDocument
 import ee.schimke.composeai.rcplayer.compose.RcPreparedDocumentCache
 import io.ktor.client.HttpClient
-import io.ktor.client.request.get
-import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.readRawBytes
+import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.contentLength
 import io.ktor.http.isSuccess
+import io.ktor.utils.io.readRemaining
 import kotlinx.coroutines.CancellationException
+import kotlinx.io.readByteArray
 
 /**
  * An https link whose path ends in `.rc` is a Remote Compose document, drawn in place of the link
@@ -65,6 +66,7 @@ internal fun RcCard(
         initialValue = RcCards.peek(uri),
         key1 = uri,
     ) {
+        value = RcCards.peek(uri)
         if (value == null) value = RcCards.load(uri)
     }
     when (val document = prepared) {
@@ -119,12 +121,14 @@ private object RcCards {
 
     private suspend fun fetch(
         uri: GenericUri,
-    ): ByteArray? {
-        val response: HttpResponse = client.get(urlString = uri.uri)
-        if (!response.status.isSuccess()) return null
+    ): ByteArray? = client.prepareGet(urlString = uri.uri).execute { response ->
+        if (!response.status.isSuccess()) return@execute null
         val length = response.contentLength()
-        if (length != null && length > MaxDocumentBytes) return null
-        return response.readRawBytes().takeIf { it.size <= MaxDocumentBytes }
+        if (length != null && length > MaxDocumentBytes) return@execute null
+        response.bodyAsChannel()
+            .readRemaining(max = MaxDocumentBytes + 1L)
+            .readByteArray()
+            .takeIf { it.size <= MaxDocumentBytes }
     }
 }
 
