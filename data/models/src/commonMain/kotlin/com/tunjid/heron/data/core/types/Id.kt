@@ -173,6 +173,14 @@ value class StandardRecommendationId(
 
 @Serializable
 @JvmInline
+value class RcCardId(
+    override val id: String,
+) : Id {
+    override fun toString(): String = id
+}
+
+@Serializable
+@JvmInline
 value class EventId(
     override val id: String,
 ) : Id {

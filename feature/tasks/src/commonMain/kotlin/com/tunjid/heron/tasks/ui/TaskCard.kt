@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tunjid.heron.data.core.models.AppliedLabels
 import com.tunjid.heron.data.core.models.Event
+import com.tunjid.heron.data.core.models.RcCard
 import com.tunjid.heron.data.core.models.Record
 import com.tunjid.heron.data.core.models.StandardDocument
 import com.tunjid.heron.data.core.models.StandardPublication
@@ -210,7 +211,9 @@ private fun TaskEmbeddedRecord(
                 onSubscriptionToggled = { _, _ -> },
             )
         }
-        is Event -> Unit
+        is Event,
+        is RcCard,
+        -> Unit
     }
 }
 

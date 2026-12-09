@@ -19,9 +19,11 @@ package com.tunjid.heron.data.network.models
 import app.bsky.feed.Post as BskyPost
 import app.bsky.feed.PostView
 import app.bsky.richtext.FacetFeatureUnion
+import com.tunjid.heron.data.core.models.RcCard
 import com.tunjid.heron.data.core.types.EmbeddableRecordUri
 import com.tunjid.heron.data.core.types.EventUri
 import com.tunjid.heron.data.core.types.ProfileId
+import com.tunjid.heron.data.core.types.RcCardUri
 import com.tunjid.heron.data.core.types.Uri
 import com.tunjid.heron.data.core.types.profileId
 import com.tunjid.heron.data.core.types.recordKey
@@ -40,6 +42,7 @@ internal fun String.externalRecordUriOrNull(): EmbeddableRecordUri? {
         path.startsWith(AtmoRsvpProfilePrefix) -> path.atmoRsvpEventUriOrNull()
         path.startsWith(SmokeSignalPrefix) -> path.smokeSignalEventUriOrNull()
         path.startsWith(BlackskyEventPrefix) -> path.blackskyEventUriOrNull()
+        path.startsWith(RcCardPagePrefix) -> path.rcCardUriOrNull()
         else -> null
     }
 }
@@ -102,18 +105,45 @@ private fun String.blackskyEventUriOrNull(): EventUri? {
     )
 }
 
+/**
+ * A card page, `<RcCard.PAGE_HOST>/p/<actor>/c/<rkey>`: the link other clients show for an
+ * `ee.schimke.rc.card` record.
+ */
+private fun String.rcCardUriOrNull(): RcCardUri? {
+    val segments = removePrefix(RcCardPagePrefix).pathSegments()
+    if (segments.size != 3 || segments[1] != "c") return null
+    return linkedRecordUriOrNull(
+        actor = segments[0],
+        namespace = RcCardUri.NAMESPACE,
+        recordKey = segments[2],
+        create = ::RcCardUri,
+    )
+}
+
 private fun String.pathSegments(): List<String> =
     removeSuffix("/").split('/')
 
 private fun eventUriOrNull(
     actor: String,
     recordKey: String,
-): EventUri? {
+): EventUri? = linkedRecordUriOrNull(
+    actor = actor,
+    namespace = EventUri.NAMESPACE,
+    recordKey = recordKey,
+    create = ::EventUri,
+)
+
+private inline fun <T : EmbeddableRecordUri> linkedRecordUriOrNull(
+    actor: String,
+    namespace: String,
+    recordKey: String,
+    create: (String) -> T,
+): T? {
     // Actors are either DIDs or handles, which always contain a dot. This rules out
-    // app routes that share the url shape of an event link.
+    // app routes that share the url shape of a record link.
     if (!actor.startsWith("did:") && '.' !in actor) return null
     if (recordKey.isEmpty()) return null
-    return EventUri("${Uri.Host.AtProto.prefix}$actor/${EventUri.NAMESPACE}/$recordKey")
+    return create("${Uri.Host.AtProto.prefix}$actor/$namespace/$recordKey")
 }
 
 private fun PostView.profileIdFromPostOrNull(
@@ -163,3 +193,4 @@ private fun String.matchesProfile(
 private const val AtmoRsvpProfilePrefix = "atmo.rsvp/p/"
 private const val SmokeSignalPrefix = "smokesignal.events/"
 private const val BlackskyEventPrefix = "blacksky.community/event/"
+private const val RcCardPagePrefix = "${RcCard.PAGE_HOST}/p/"

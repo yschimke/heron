@@ -32,6 +32,7 @@ import com.tunjid.heron.data.core.types.LabelerUri
 import com.tunjid.heron.data.core.types.ListUri
 import com.tunjid.heron.data.core.types.PostUri
 import com.tunjid.heron.data.core.types.ProfileId
+import com.tunjid.heron.data.core.types.RcCardUri
 import com.tunjid.heron.data.core.types.StandardDocumentUri
 import com.tunjid.heron.data.core.types.StandardPublicationUri
 import com.tunjid.heron.data.core.types.StandardRecommendationUri
@@ -189,6 +190,12 @@ internal fun MultipleEntitySaver.maybeAddHeronIndexedExternalRecord(
                 eventUri = recordUri,
                 name = externalEmbed.title,
                 description = externalEmbed.description,
+            ),
+        )
+        is RcCardUri -> add(
+            stubRcCardEntity(
+                rcCardUri = recordUri,
+                text = externalEmbed.title,
             ),
         )
         is FeedGeneratorUri,

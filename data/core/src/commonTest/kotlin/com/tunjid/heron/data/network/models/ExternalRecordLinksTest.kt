@@ -18,6 +18,7 @@ package com.tunjid.heron.data.network.models
 
 import app.bsky.feed.PostView
 import com.tunjid.heron.data.core.types.EventUri
+import com.tunjid.heron.data.core.types.RcCardUri
 import com.tunjid.heron.data.network.BlueskyJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -169,6 +170,37 @@ class ExternalRecordLinksTest {
     }
 
     @Test
+    fun rcCardPage_byAuthor_mapsToDidRcCardUri() {
+        assertEquals(
+            listOf(AuthorRcCardUri),
+            postView(link = "https://rc.schimke.ee/p/bjoernsta.de/c/3mzcard2k7x2a").externalRecordUris(),
+        )
+    }
+
+    @Test
+    fun rcCardPage_keepsTheUrlsAuthority() {
+        assertEquals(
+            RcCardUri("at://someone.else/ee.schimke.rc.card/3mzcard2k7x2a"),
+            "https://www.rc.schimke.ee/p/someone.else/c/3mzcard2k7x2a/?ref=bsky#top".externalRecordUriOrNull(),
+        )
+    }
+
+    @Test
+    fun nonRcCardPaths_areNotResolved() {
+        listOf(
+            "https://rc.schimke.ee/p/bjoernsta.de",
+            "https://rc.schimke.ee/p/bjoernsta.de/c/",
+            "https://rc.schimke.ee/p/bjoernsta.de/e/3mzcard2k7x2a",
+            "https://rc.schimke.ee/p/bjoernsta.de/c/3mzcard2k7x2a/votes",
+            "https://rc.schimke.ee/p/settings/c/3mzcard2k7x2a",
+            "https://rc.schimke.ee/templates/poll.rc",
+            "https://example.com/p/bjoernsta.de/c/3mzcard2k7x2a",
+        ).forEach { link ->
+            assertEquals(emptyList(), postView(link = link).externalRecordUris(), link)
+        }
+    }
+
+    @Test
     fun nonEventPaths_areNotResolved() {
         listOf(
             "https://atmo.rsvp/p/bjoernsta.de",
@@ -238,3 +270,5 @@ private fun postView(
 private val AuthorEventUri = EventUri("at://did:plc:author/community.lexicon.calendar.event/3myx2khkx424z")
 
 private val OrganiserEventUri = EventUri("at://did:plc:organiser/community.lexicon.calendar.event/3myx2khkx424z")
+
+private val AuthorRcCardUri = RcCardUri("at://did:plc:author/ee.schimke.rc.card/3mzcard2k7x2a")

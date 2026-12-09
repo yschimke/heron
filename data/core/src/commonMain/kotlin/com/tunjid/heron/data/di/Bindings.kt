@@ -33,6 +33,7 @@ import com.tunjid.heron.data.database.daos.NotificationsDao
 import com.tunjid.heron.data.database.daos.PostDao
 import com.tunjid.heron.data.database.daos.PostDraftDao
 import com.tunjid.heron.data.database.daos.ProfileDao
+import com.tunjid.heron.data.database.daos.RcCardDao
 import com.tunjid.heron.data.database.daos.RockskyDao
 import com.tunjid.heron.data.database.daos.StandardSiteDao
 import com.tunjid.heron.data.database.daos.StarterPackDao
@@ -486,6 +487,12 @@ object DataBindings {
     fun provideEventDao(
         database: AppDatabase,
     ): EventDao = database.eventDao()
+
+    @SingleIn(AppScope::class)
+    @Provides
+    fun provideRcCardDao(
+        database: AppDatabase,
+    ): RcCardDao = database.rcCardDao()
 
     @SingleIn(AppScope::class)
     @Provides

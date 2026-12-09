@@ -27,6 +27,7 @@ import com.tunjid.heron.data.database.daos.MessageDao
 import com.tunjid.heron.data.database.daos.NotificationsDao
 import com.tunjid.heron.data.database.daos.PostDao
 import com.tunjid.heron.data.database.daos.ProfileDao
+import com.tunjid.heron.data.database.daos.RcCardDao
 import com.tunjid.heron.data.database.daos.RockskyDao
 import com.tunjid.heron.data.database.daos.StandardSiteDao
 import com.tunjid.heron.data.database.daos.StarterPackDao
@@ -51,6 +52,7 @@ import com.tunjid.heron.data.database.entities.PostLikeEntity
 import com.tunjid.heron.data.database.entities.PostThreadDetailsEntity
 import com.tunjid.heron.data.database.entities.PostThreadEntity
 import com.tunjid.heron.data.database.entities.ProfileEntity
+import com.tunjid.heron.data.database.entities.RcCardEntity
 import com.tunjid.heron.data.database.entities.RockskyAlbumEntity
 import com.tunjid.heron.data.database.entities.RockskyArtistEntity
 import com.tunjid.heron.data.database.entities.RockskyScrobbleEntity
@@ -113,6 +115,7 @@ internal class TransactionalMultipleEntitySaverProvider(
     private val standardSiteDao: StandardSiteDao,
     private val rockskyDao: RockskyDao,
     private val eventDao: EventDao,
+    private val rcCardDao: RcCardDao,
     private val transactionWriter: TransactionWriter,
 ) : MultipleEntitySaverProvider {
     override suspend fun saveInTransaction(
@@ -133,6 +136,7 @@ internal class TransactionalMultipleEntitySaverProvider(
             standardSiteDao = standardSiteDao,
             rockskyDao = rockskyDao,
             eventDao = eventDao,
+            rcCardDao = rcCardDao,
         ).apply {
             block()
             flushPendingOperations()
@@ -158,6 +162,7 @@ internal class MultipleEntitySaver(
     private val standardSiteDao: StandardSiteDao,
     private val rockskyDao: RockskyDao,
     private val eventDao: EventDao,
+    private val rcCardDao: RcCardDao,
 ) {
     private val timelineItemEntities = LazyList<TimelineItemEntity>()
 
@@ -247,6 +252,8 @@ internal class MultipleEntitySaver(
     private val standardRecommendationDeletions = LazyList<StandardRecommendationEntity.Deletion>()
 
     private val eventEntities = LazyList<EventEntity>()
+
+    private val rcCardEntities = LazyList<RcCardEntity>()
     private val rsvpEntities = LazyList<RsvpEntity>()
     private val rsvpDeletions = LazyList<RsvpEntity.Deletion>()
 
@@ -507,6 +514,14 @@ internal class MultipleEntitySaver(
             eventDao.deleteRsvps(rsvpDeletions.list)
         }
 
+        if (rcCardEntities.isNotEmpty) {
+            val (fullCardEntities, stubCardEntities) = rcCardEntities.list.partition {
+                it.cid != null
+            }
+            rcCardDao.insertOrIgnoreCards(stubCardEntities)
+            rcCardDao.upsertCards(fullCardEntities)
+        }
+
         if (rockskyArtistEntities.isNotEmpty) {
             rockskyDao.insertOrPartiallyUpdateArtists(rockskyArtistEntities.list)
         }
@@ -616,6 +631,8 @@ internal class MultipleEntitySaver(
     fun remove(entity: StandardRecommendationEntity.Deletion) = standardRecommendationDeletions.add(entity)
 
     fun add(entity: EventEntity) = eventEntities.add(entity)
+
+    fun add(entity: RcCardEntity) = rcCardEntities.add(entity)
 
     fun add(entity: RsvpEntity) = rsvpEntities.add(entity)
 

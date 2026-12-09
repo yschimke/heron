@@ -73,6 +73,7 @@ fun RecordUri.requireCollection(): String =
         is StandardRecommendationUri -> StandardRecommendationUri.NAMESPACE
         is EventUri -> EventUri.NAMESPACE
         is RsvpUri -> RsvpUri.NAMESPACE
+        is RcCardUri -> RcCardUri.NAMESPACE
         is AlbumUri -> AlbumUri.NAMESPACE
         is TrackUri -> TrackUri.NAMESPACE
         is ArtistUri -> ArtistUri.NAMESPACE
@@ -381,6 +382,20 @@ value class EventUri(
 
 @Serializable
 @JvmInline
+value class RcCardUri(
+    override val uri: String,
+) : Uri,
+    RecordUri,
+    EmbeddableRecordUri {
+    override fun toString(): String = uri
+
+    companion object {
+        const val NAMESPACE = "ee.schimke.rc.card"
+    }
+}
+
+@Serializable
+@JvmInline
 value class RsvpUri(
     override val uri: String,
 ) : Uri,
@@ -500,6 +515,7 @@ fun String.asRecordUriOrNull(): RecordUri? = atUriComponents { _, collectionRang
         StandardRecommendationUri.NAMESPACE -> StandardRecommendationUri(normalized)
         EventUri.NAMESPACE -> EventUri(normalized)
         RsvpUri.NAMESPACE -> RsvpUri(normalized)
+        RcCardUri.NAMESPACE -> RcCardUri(normalized)
         AlbumUri.NAMESPACE -> AlbumUri(normalized)
         ArtistUri.NAMESPACE -> ArtistUri(normalized)
         TrackUri.NAMESPACE -> TrackUri(normalized)
@@ -524,6 +540,7 @@ fun String.asEmbeddableRecordUriOrNull(): EmbeddableRecordUri? {
             StandardPublicationUri.NAMESPACE -> StandardPublicationUri(normalized)
             StandardDocumentUri.NAMESPACE -> StandardDocumentUri(normalized)
             EventUri.NAMESPACE -> EventUri(normalized)
+            RcCardUri.NAMESPACE -> RcCardUri(normalized)
             else -> null
         }
     }

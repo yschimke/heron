@@ -46,6 +46,7 @@ import com.tunjid.heron.data.core.models.ListMember
 import com.tunjid.heron.data.core.models.Notification
 import com.tunjid.heron.data.core.models.NotificationPreferences
 import com.tunjid.heron.data.core.models.Post
+import com.tunjid.heron.data.core.models.RcCard
 import com.tunjid.heron.data.core.models.Repost
 import com.tunjid.heron.data.core.models.RockskyAlbum
 import com.tunjid.heron.data.core.models.RockskyArtist
@@ -449,6 +450,7 @@ internal class OfflineNotificationsRepository(
                         is StandardSubscription,
                         is StandardRecommendation,
                         is Event,
+                        is RcCard,
                         is Rsvp,
                         is RockskyAlbum,
                         is RockskyArtist,

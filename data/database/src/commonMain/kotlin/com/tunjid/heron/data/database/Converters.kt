@@ -41,6 +41,7 @@ import com.tunjid.heron.data.core.types.ProfileLinkId
 import com.tunjid.heron.data.core.types.ProfileLinkUri
 import com.tunjid.heron.data.core.types.ProfileUri
 import com.tunjid.heron.data.core.types.ProfileVerificationUri
+import com.tunjid.heron.data.core.types.RcCardUri
 import com.tunjid.heron.data.core.types.RecordUri
 import com.tunjid.heron.data.core.types.RsvpUri
 import com.tunjid.heron.data.core.types.StandardDocumentId
@@ -141,6 +142,10 @@ internal class UriConverters {
     @TypeConverter
     fun eventUriFromString(value: String?): EventUri? =
         value?.let(::EventUri)
+
+    @TypeConverter
+    fun rcCardUriFromString(value: String?): RcCardUri? =
+        value?.let(::RcCardUri)
 
     @TypeConverter
     fun rsvpUriFromString(value: String?): RsvpUri? =

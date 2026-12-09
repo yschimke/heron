@@ -1,0 +1,56 @@
+{
+  "lexicon": 1,
+  "id": "ee.schimke.rc.card",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A card: data for a Livery contract, drawn by a signed template the reader's app already trusts. See docs/rc-cards/README.md.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["contract", "data", "text", "createdAt"],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "The Livery contract the data is for, as id@major, for example social/poll@1."
+          },
+          "data": {
+            "type": "unknown",
+            "description": "A Livery dataset: a JSON object the reader binds to the contract (Livery PROTOCOL.md §4.1). A card whose data doesn't bind draws its text instead."
+          },
+          "design": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "A design the author asks for. The reader plays it if its catalog has it and it is eligible, and otherwise the contract's current design."
+          },
+          "sha256": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "An exact template, as lowercase hex SHA-256. The reader plays exactly this template or only the text (Livery PROTOCOL.md §5.3)."
+          },
+          "live": {
+            "type": "ref",
+            "ref": "#live",
+            "description": "Present while the card is a live Remote Compose stream (a draft being written). Removed when the stream ends."
+          },
+          "text": {
+            "type": "string",
+            "maxGraphemes": 300,
+            "maxLength": 3000,
+            "description": "Plain text for readers without the template, and for search, moderation and accessibility."
+          },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    },
+    "live": {
+      "type": "object",
+      "required": ["url", "stream"],
+      "properties": {
+        "url": { "type": "string", "format": "uri", "description": "The stream's endpoint (rc-players RC_STREAM.md, or its long-poll binding)." },
+        "stream": { "type": "string", "maxLength": 20, "description": "The stream id, unsigned decimal." }
+      }
+    }
+  }
+}

@@ -35,6 +35,7 @@ import com.tunjid.heron.data.database.daos.NotificationsDao
 import com.tunjid.heron.data.database.daos.PostDao
 import com.tunjid.heron.data.database.daos.PostDraftDao
 import com.tunjid.heron.data.database.daos.ProfileDao
+import com.tunjid.heron.data.database.daos.RcCardDao
 import com.tunjid.heron.data.database.daos.RockskyDao
 import com.tunjid.heron.data.database.daos.StandardSiteDao
 import com.tunjid.heron.data.database.daos.StarterPackDao
@@ -62,6 +63,7 @@ import com.tunjid.heron.data.database.entities.PostRepostEntity
 import com.tunjid.heron.data.database.entities.PostThreadDetailsEntity
 import com.tunjid.heron.data.database.entities.PostThreadEntity
 import com.tunjid.heron.data.database.entities.ProfileEntity
+import com.tunjid.heron.data.database.entities.RcCardEntity
 import com.tunjid.heron.data.database.entities.RockskyAlbumEntity
 import com.tunjid.heron.data.database.entities.RockskyArtistEntity
 import com.tunjid.heron.data.database.entities.RockskyScrobbleEntity
@@ -121,7 +123,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
 @Database(
-    version = 58,
+    version = 59,
     entities = [
         BookmarkEntity::class,
         PostDraftEntity::class,
@@ -175,6 +177,7 @@ import kotlinx.coroutines.IO
         StandardRecommendationEntity::class,
         EventEntity::class,
         RsvpEntity::class,
+        RcCardEntity::class,
         RockskyTrackEntity::class,
         RockskyScrobbleEntity::class,
         RockskyAlbumEntity::class,
@@ -303,6 +306,8 @@ import kotlinx.coroutines.IO
             to = 58,
             spec = Migration57To58RsvpAuthorAutoMigration::class,
         ),
+        // Add Remote Compose cards (ee.schimke.rc.card)
+        AutoMigration(from = 58, to = 59),
     ],
     exportSchema = true,
 )
@@ -328,6 +333,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun standardSiteDao(): StandardSiteDao
     abstract fun rockskyDao(): RockskyDao
     abstract fun eventDao(): EventDao
+    abstract fun rcCardDao(): RcCardDao
 }
 
 // The Room compiler generates the `actual` implementations.
