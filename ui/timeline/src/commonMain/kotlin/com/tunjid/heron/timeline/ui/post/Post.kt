@@ -468,6 +468,7 @@ private fun EmbedContent(
         nativeEmbeddedRecord = data.post.nativeEmbeddedRecord,
         externalEmbeddedRecord = data.post.externalEmbeddedRecord,
         postUri = data.post.uri,
+        rcCard = data.post.record?.rcCard,
         isBlurred = data.mediaBlurred,
         canUnblur = data.canUnblurMedia,
         blurIcon = data.appliedLabels.blurredMediaSeverity.icon(),

@@ -42,6 +42,7 @@ import com.tunjid.heron.data.core.models.LinkTarget
 import com.tunjid.heron.data.core.models.MediaList
 import com.tunjid.heron.data.core.models.Post
 import com.tunjid.heron.data.core.models.Profile
+import com.tunjid.heron.data.core.models.RcCard
 import com.tunjid.heron.data.core.models.Record
 import com.tunjid.heron.data.core.models.StarterPack
 import com.tunjid.heron.data.core.models.Timeline
@@ -58,6 +59,7 @@ import com.tunjid.heron.timeline.ui.post.feature.FeatureContainer
 import com.tunjid.heron.timeline.ui.post.feature.InvisiblePostPost
 import com.tunjid.heron.timeline.ui.post.feature.QuotedPost
 import com.tunjid.heron.timeline.ui.post.feature.UnknownPostPost
+import com.tunjid.heron.timeline.ui.post.rccard.RcCardSlot
 import com.tunjid.heron.timeline.ui.withEmbeddingPostUriPrefix
 import com.tunjid.heron.timeline.utilities.SensitiveContentBox
 import com.tunjid.heron.ui.PaneTransitionScope
@@ -76,6 +78,7 @@ fun PostEmbed(
     nativeEmbeddedRecord: Record.Embeddable.Native?,
     externalEmbeddedRecord: Record.Embeddable.External?,
     postUri: PostUri,
+    rcCard: RcCard.Payload? = null,
     isBlurred: Boolean,
     canUnblur: Boolean,
     blurLabel: String,
@@ -106,25 +109,38 @@ fun PostEmbed(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (embed) {
-                is ExternalEmbed -> PostExternalEmbed(
-                    feature = embed,
-                    externalRecord = externalEmbeddedRecord,
-                    postUri = postUri,
-                    sharedElementPrefix = sharedElementPrefix,
-                    presentation = presentation,
-                    isBlurred = isBlurred,
-                    paneTransitionScope = paneTransitionScope,
-                    onUriClicked = { uri ->
-                        uriHandler.openUri(uri.uri)
-                    },
-                    onRecordClicked = { record ->
-                        onEmbeddedRecordClicked(
-                            record,
-                            null,
+                is ExternalEmbed -> {
+                    val linkCard: @Composable () -> Unit = {
+                        PostExternalEmbed(
+                            feature = embed,
+                            externalRecord = externalEmbeddedRecord,
+                            postUri = postUri,
+                            sharedElementPrefix = sharedElementPrefix,
+                            presentation = presentation,
+                            isBlurred = isBlurred,
+                            paneTransitionScope = paneTransitionScope,
+                            onUriClicked = { uri ->
+                                uriHandler.openUri(uri.uri)
+                            },
+                            onRecordClicked = { record ->
+                                onEmbeddedRecordClicked(
+                                    record,
+                                    null,
+                                )
+                            },
+                            onRecordInteraction = onRecordInteraction,
                         )
-                    },
-                    onRecordInteraction = onRecordInteraction,
-                )
+                    }
+                    // A card the post carries plays in place of its link card, which other clients show.
+                    if (rcCard != null && !isBlurred) RcCardSlot(
+                        card = rcCard,
+                        postUri = postUri,
+                        modifier = Modifier
+                            .fillMaxWidth(),
+                        fallback = linkCard,
+                    )
+                    else linkCard()
+                }
 
                 is MediaList -> PostMedia(
                     modifier = Modifier
@@ -172,7 +188,13 @@ fun PostEmbed(
                         )
                     }
 
-                    Timeline.Presentation.Text.WithEmbed -> Unit
+                    Timeline.Presentation.Text.WithEmbed -> if (rcCard != null) RcCardSlot(
+                        card = rcCard,
+                        postUri = postUri,
+                        modifier = Modifier
+                            .fillMaxWidth(),
+                        fallback = {},
+                    )
                 }
             }
             if (presentation == Timeline.Presentation.Text.WithEmbed) {

@@ -39,6 +39,7 @@ kotlinx-serialization = "1.13.0"
 ksp = "2.3.15"
 ktlint-cli = "1.8.0"
 ktor = "3.6.2"
+livery = "0.29.0"
 lifecycle-android = "2.11.1"
 lifecycle-multiplatform = "2.11.0"
 logcat = "0.4"
@@ -169,6 +170,9 @@ ktlintCliRulesetCore = { group = "com.pinterest.ktlint", name = "ktlint-cli-rule
 ktlintRuleEngineCore = { group = "com.pinterest.ktlint", name = "ktlint-rule-engine-core", version.ref = "ktlint-cli" }
 ktlintTest = { group = "com.pinterest.ktlint", name = "ktlint-test", version.ref = "ktlint-cli" }
 ktor-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor" }
+livery-client = { group = "ee.schimke.composeai", name = "livery-client", version.ref = "livery" }
+livery-compose = { group = "ee.schimke.composeai", name = "livery-compose", version.ref = "livery" }
+livery-compose-material3 = { group = "ee.schimke.composeai", name = "livery-compose-material3", version.ref = "livery" }
 ktor-client-android = { group = "io.ktor", name = "ktor-client-android", version.ref = "ktor" }
 ktor-client-okhttp = { group = "io.ktor", name = "ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-darwin = { group = "io.ktor", name = "ktor-client-darwin", version.ref = "ktor" }

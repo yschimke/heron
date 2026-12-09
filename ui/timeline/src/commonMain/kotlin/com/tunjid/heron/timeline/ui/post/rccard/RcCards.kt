@@ -1,0 +1,245 @@
+/*
+ *    Copyright 2024 Adetunji Dahunsi
+ *
+ *    Licensed under the Apache License, Version 2.0 (the "License");
+ *    you may not use this file except in compliance with the License.
+ *    You may obtain a copy of the License at
+ *
+ *        http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *    Unless required by applicable law or agreed to in writing, software
+ *    distributed under the License is distributed on an "AS IS" BASIS,
+ *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *    See the License for the specific language governing permissions and
+ *    limitations under the License.
+ */
+
+package com.tunjid.heron.timeline.ui.post.rccard
+
+import com.tunjid.heron.data.core.models.RcCard
+import com.tunjid.heron.data.core.types.PostUri
+import ee.schimke.livery.client.ActionRouter
+import ee.schimke.livery.client.Bindings
+import ee.schimke.livery.client.Clock
+import ee.schimke.livery.client.EventSink
+import ee.schimke.livery.client.GitHubReleaseSource
+import ee.schimke.livery.client.KtorFetcher
+import ee.schimke.livery.client.MemoryBlobStore
+import ee.schimke.livery.client.MemoryKeyValueStore
+import ee.schimke.livery.client.PlanResult
+import ee.schimke.livery.client.RenderPlan
+import ee.schimke.livery.client.SlotPlanner
+import ee.schimke.livery.client.StaticSource
+import ee.schimke.livery.client.TemplateQuery
+import ee.schimke.livery.client.TemplateRepository
+import ee.schimke.livery.client.TrustPolicy
+import ee.schimke.livery.client.TrustedKey
+import ee.schimke.livery.compose.LiveryHost
+import ee.schimke.livery.protocol.FeedItem
+import ee.schimke.livery.protocol.PlayerCapabilities
+import ee.schimke.livery.protocol.Surfaces
+import ee.schimke.livery.protocol.TemplateRef
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * The cards' signed catalog: Livery templates published as GitHub release assets, and the key
+ * their manifest is signed with. A card plays only in a template from this catalog.
+ */
+internal object RcCardCatalog {
+    const val OWNER = "yschimke"
+    const val REPO = "heron-cards"
+
+    /**
+     * The catalog's signing key, `TrustedKey(keyId, publicKey)` with the raw 32-byte Ed25519 key
+     * `livery keygen` writes. Until there is one, cards draw as their posts' link cards.
+     */
+    val trustedKey: TrustedKey? = null
+}
+
+/**
+ * The Livery host every card in the timeline shares, so a card after the first of its template
+ * draws complete on its first frame.
+ */
+internal object RcCards {
+
+    /** What Heron's Remote Compose player plays: rc-players' Compose player, in a post. */
+    val InApp = PlayerCapabilities(
+        surface = Surfaces.IN_APP,
+        maxRcApiLevel = 7,
+        profiles = setOf("androidx"),
+    )
+
+    const val SlotId = "timeline"
+
+    /** The `app:vote` action of `social/poll@1`. */
+    private const val VoteAction = "app:vote"
+
+    private val clock = Clock { kotlin.time.Clock.System.now().toEpochMilliseconds() }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private val votes = MutableStateFlow<Map<String, Int>>(emptyMap())
+
+    /** The option each card was voted for in this session, by post URI. */
+    val localVotes: StateFlow<Map<String, Int>> = votes.asStateFlow()
+
+    /** The host and planner, or null where cards can't play and draw as link cards. */
+    val livery: Livery? by lazy(::createLivery)
+
+    class Livery(
+        val host: LiveryHost,
+        val planner: SlotPlanner,
+    )
+
+    /**
+     * Plans [card] for the post at [postUri], with [data] bound to its contract and [theme] for
+     * its colour roles. A card that pins an exact template plays only that one; a card that asks
+     * for a design plays it when the catalog has it, and the contract's current design otherwise.
+     */
+    suspend fun plan(
+        livery: Livery,
+        card: RcCard.Payload,
+        postUri: PostUri,
+        data: JsonObject,
+        theme: Bindings,
+    ): PlanResult = try {
+        val query = TemplateQuery(
+            contract = card.contract,
+            caps = InApp,
+        )
+        val sha256 = card.sha256
+        val design = card.design
+        when {
+            sha256 != null -> livery.planner.forFeedItem(
+                query = query,
+                item = FeedItem(
+                    id = postUri.uri,
+                    template = TemplateRef(
+                        sha256 = sha256,
+                        contract = card.contract,
+                    ),
+                    data = data,
+                ),
+                extra = theme,
+            )
+            design != null -> livery.planner.forAppData(
+                queries = listOf(query.copy(designId = design), query),
+                data = data,
+                extra = theme,
+                decisionId = postUri.uri,
+            )
+            else -> livery.planner.forAppData(
+                query = query,
+                data = data,
+                extra = theme,
+                decisionId = postUri.uri,
+            )
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // A contract id that doesn't parse, for one: the post draws its link card.
+        PlanResult.Fallback(e.message ?: "unplayable card")
+    }
+
+    /**
+     * The data [card] binds, with the [vote] made in this session marked on its option. Null when
+     * the card's data isn't a JSON object.
+     */
+    fun data(
+        card: RcCard.Payload,
+        vote: Int?,
+    ): JsonObject? {
+        val data = try {
+            Json.parseToJsonElement(card.data) as? JsonObject
+        } catch (_: IllegalArgumentException) {
+            null
+        } ?: return null
+        if (vote == null || !card.contract.startsWith(PollContractPrefix)) return data
+        val options = data["options"] as? JsonArray ?: return data
+        return JsonObject(
+            data + (
+                "options" to JsonArray(
+                    options.mapIndexed { index, option ->
+                        if (index != vote || option !is JsonObject) option
+                        else JsonObject(option + ("mark" to JsonPrimitive(VotedMark)))
+                    },
+                )
+                ),
+        )
+    }
+
+    private fun createLivery(): Livery? {
+        val crypto = RcCardPlatform.crypto ?: return null
+        val developmentCatalog = RcCardPlatform.developmentCatalogUrl
+        val trustedKey = RcCardCatalog.trustedKey
+        val (source, trust) = when {
+            developmentCatalog != null ->
+                StaticSource(developmentCatalog) to TrustPolicy.AllowUnsigned
+            trustedKey != null ->
+                GitHubReleaseSource(RcCardCatalog.OWNER, RcCardCatalog.REPO) to
+                    TrustPolicy.Signed(listOf(trustedKey))
+            else -> return null
+        }
+        val repository = TemplateRepository(
+            source = source,
+            fetcher = KtorFetcher(),
+            crypto = crypto,
+            trust = trust,
+            blobs = MemoryBlobStore(),
+            kv = MemoryKeyValueStore(),
+            clock = clock,
+            targets = listOf(InApp),
+        )
+        val events = EventSink { }
+        val actions = ActionRouter(
+            handlers = mapOf(VoteAction to { plan, _, args -> vote(plan, args) }),
+            // Cards open no links until the catalog says which.
+            urlAllowlist = { false },
+            events = events,
+            clock = clock,
+        )
+        scope.launch {
+            while (true) {
+                repository.refresh()
+                delay(RefreshInterval)
+            }
+        }
+        return Livery(
+            host = LiveryHost(
+                repository = repository,
+                actions = actions,
+                events = events,
+                clock = clock,
+            ),
+            planner = SlotPlanner(repository, events, clock),
+        )
+    }
+
+    private fun vote(
+        plan: RenderPlan,
+        args: Map<String, String>,
+    ) {
+        val postUri = plan.decisionId ?: plan.feedItem?.id ?: return
+        val option = args["option"]?.toIntOrNull() ?: return
+        votes.update { it + (postUri to option) }
+    }
+}
+
+private const val PollContractPrefix = "social/poll@"
+private const val VotedMark = "✓"
+private val RefreshInterval = 30.minutes
