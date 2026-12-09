@@ -52,6 +52,7 @@ import com.tunjid.heron.media.images.ImageArgs
 import com.tunjid.heron.timeline.ui.PostAction
 import com.tunjid.heron.timeline.ui.event.Event
 import com.tunjid.heron.timeline.ui.post.feature.FeatureContainer
+import com.tunjid.heron.timeline.ui.post.rccard.RcRecordCardSlot
 import com.tunjid.heron.timeline.ui.post.rccard.StandardCardSlot
 import com.tunjid.heron.timeline.ui.post.rccard.StandardCards
 import com.tunjid.heron.timeline.ui.standard.Document
@@ -148,7 +149,17 @@ internal fun PostExternalEmbed(
                 gif == null &&
                 !isBlurred &&
                 presentation == Timeline.Presentation.Text.WithEmbed
-            if (playsLinkCard) StandardCardSlot(
+            // A card record, once fetched, plays: live while it streams, else in its template.
+            val playsCard = externalRecord is RcCard &&
+                externalRecord.isResolved &&
+                !isBlurred &&
+                presentation == Timeline.Presentation.Text.WithEmbed
+            if (playsCard) RcRecordCardSlot(
+                card = externalRecord as RcCard,
+                postUri = postUri,
+                fallback = contentPreview,
+            )
+            else if (playsLinkCard) StandardCardSlot(
                 contract = StandardCards.Link,
                 key = "${postUri.uri}#link",
                 data = remember(feature) { StandardCards.link(feature) },

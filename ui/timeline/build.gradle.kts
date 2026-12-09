@@ -49,6 +49,8 @@ kotlin {
                 implementation(libs.livery.client)
                 implementation(libs.livery.compose)
                 implementation(libs.livery.compose.material3)
+                implementation(libs.rc.player.compose)
+                implementation(libs.rc.player.edit.stream)
 
                 implementation(libs.tunjid.tiler.tiler)
                 implementation(libs.tunjid.tiler.compose)

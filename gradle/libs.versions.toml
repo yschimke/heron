@@ -40,6 +40,8 @@ ksp = "2.3.15"
 ktlint-cli = "1.8.0"
 ktor = "3.6.2"
 livery = "0.29.0"
+# rc-players' stream player and its long-poll frames, for live cards (newer than Livery's own).
+rc-players = "4.8.0"
 lifecycle-android = "2.11.1"
 lifecycle-multiplatform = "2.11.0"
 logcat = "0.4"
@@ -173,6 +175,8 @@ ktor-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor"
 livery-client = { group = "ee.schimke.composeai", name = "livery-client", version.ref = "livery" }
 livery-compose = { group = "ee.schimke.composeai", name = "livery-compose", version.ref = "livery" }
 livery-compose-material3 = { group = "ee.schimke.composeai", name = "livery-compose-material3", version.ref = "livery" }
+rc-player-compose = { group = "ee.schimke.composeai", name = "rc-player-compose", version.ref = "rc-players" }
+rc-player-edit-stream = { group = "ee.schimke.composeai", name = "rc-player-edit-stream", version.ref = "rc-players" }
 livery-capture-cmp = { group = "ee.schimke.composeai", name = "livery-capture-cmp", version.ref = "livery" }
 ktor-client-android = { group = "io.ktor", name = "ktor-client-android", version.ref = "ktor" }
 ktor-client-okhttp = { group = "io.ktor", name = "ktor-client-okhttp", version.ref = "ktor" }

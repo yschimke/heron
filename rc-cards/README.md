@@ -49,3 +49,23 @@ To publish by hand: `scripts/rc-cards/publish-catalog.sh`, or with your own key
 On desktop, an unsigned catalog skips the key: build one with
 `./gradlew :rc-cards:cardCatalog && livery build rc-cards/build/catalog /tmp/catalog`, serve it (`python3 -m http.server -d /tmp/catalog 8765`)
 and run with `HERON_RC_CATALOG=http://127.0.0.1:8765/`.
+
+## Live cards
+
+A post whose link card is a card page (`https://rc.schimke.ee/p/<actor>/c/<rkey>`) draws the
+`ee.schimke.rc.card` record it names, once fetched (`RcRecordCardSlot`). The record's data plays in
+this catalog's template for its contract, like a card inside a post. While the record has `live`,
+Heron instead plays the stream it names with rc-players' `RcStreamPlayer`
+(`ui/timeline/.../rccard/RcLiveCard.kt`), over the stream's HTTP long-poll binding:
+
+- `GET <live.url>/next?stream=<live.stream>&held=<hash>` returns the frames of each version the card
+  doesn't hold yet;
+- `POST <live.url>/up` carries its taps.
+
+The author's server composes the card, so a tap or a change on the server recomposes it, and the
+card can change its layout as well as its values. Until the first version arrives, the template
+card shows.
+
+android-simulator's `samples/mocked-backend` runs one: a live poll whose card recomposes as people
+vote and turns into its results when the poll closes, recorded against a MockServer stand-in for
+Bluesky.
