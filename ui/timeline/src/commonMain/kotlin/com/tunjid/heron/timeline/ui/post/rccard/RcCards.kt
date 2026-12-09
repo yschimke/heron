@@ -18,6 +18,7 @@ package com.tunjid.heron.timeline.ui.post.rccard
 
 import com.tunjid.heron.data.core.models.RcCard
 import com.tunjid.heron.data.core.types.PostUri
+import com.tunjid.heron.data.platform.platformHttpClient
 import ee.schimke.livery.client.ActionRouter
 import ee.schimke.livery.client.Bindings
 import ee.schimke.livery.client.Clock
@@ -34,6 +35,7 @@ import ee.schimke.livery.client.TemplateQuery
 import ee.schimke.livery.client.TemplateRepository
 import ee.schimke.livery.client.TrustPolicy
 import ee.schimke.livery.client.TrustedKey
+import ee.schimke.livery.client.liveryDefaults
 import ee.schimke.livery.compose.LiveryHost
 import ee.schimke.livery.protocol.FeedItem
 import ee.schimke.livery.protocol.PlayerCapabilities
@@ -197,7 +199,8 @@ internal object RcCards {
         }
         val repository = TemplateRepository(
             source = source,
-            fetcher = KtorFetcher(),
+            // Heron's client, so catalog downloads get the same TLS checks as the API.
+            fetcher = KtorFetcher(client = platformHttpClient { liveryDefaults() }),
             crypto = crypto,
             trust = trust,
             blobs = MemoryBlobStore(),

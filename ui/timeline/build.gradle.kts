@@ -35,6 +35,7 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
+                implementation(project(":data:platform"))
                 implementation(project(":ui:core"))
                 implementation(project(":ui:profile"))
                 implementation(project(":ui:media"))
