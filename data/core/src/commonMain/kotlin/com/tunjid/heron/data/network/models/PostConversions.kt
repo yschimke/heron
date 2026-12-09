@@ -39,6 +39,7 @@ import com.tunjid.heron.data.core.models.ImageList
 import com.tunjid.heron.data.core.models.Label
 import com.tunjid.heron.data.core.models.Labeler
 import com.tunjid.heron.data.core.models.Post
+import com.tunjid.heron.data.core.models.RcCard
 import com.tunjid.heron.data.core.models.Record
 import com.tunjid.heron.data.core.models.StarterPack
 import com.tunjid.heron.data.core.models.toUrlEncodedBase64
@@ -344,6 +345,7 @@ internal fun JsonContent.asPostEntityRecordData(): PostEntity.RecordData? =
         // `via` is a Heron-custom field not present on the bundled `app.bsky.feed.Post`
         // lexicon, so read it directly from the underlying JSON.
         val via = stringOrNull("via")
+        val rcCard = rcCardPayloadOrNull()
 
         val embeddedUri: EmbeddableRecordUri? = when (val embed = bskyPost.embed) {
             is PostEmbedUnion.Record ->
@@ -357,7 +359,10 @@ internal fun JsonContent.asPostEntityRecordData(): PostEntity.RecordData? =
 
         PostEntity.RecordData(
             text = bskyPost.text,
-            base64EncodedRecord = bskyPost.toPostRecord(via = via).toUrlEncodedBase64(),
+            base64EncodedRecord = bskyPost.toPostRecord(
+                via = via,
+                rcCard = rcCard,
+            ).toUrlEncodedBase64(),
             createdAt = bskyPost.createdAt,
             embeddedRecordUri = embeddedUri,
             via = via,
@@ -368,6 +373,7 @@ internal fun JsonContent.asPostEntityRecordData(): PostEntity.RecordData? =
 
 private fun BskyPost.toPostRecord(
     via: String?,
+    rcCard: RcCard.Payload?,
 ) = Post.Record(
     text = text,
     createdAt = createdAt,
@@ -381,6 +387,7 @@ private fun BskyPost.toPostRecord(
         )
     },
     via = via,
+    rcCard = rcCard,
 )
 
 private fun PostView.nonPostEmbeddedRecord(): Record.Embeddable? {

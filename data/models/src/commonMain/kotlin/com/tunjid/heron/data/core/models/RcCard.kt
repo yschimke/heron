@@ -26,10 +26,10 @@ import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
 /**
- * An `ee.schimke.rc.card` record: data for a Livery contract, drawn by a signed Remote Compose
- * template the reader's app already trusts.
+ * An `ee.schimke.rc.card` record: a card that changes after posting, such as a live draft. A card
+ * that never changes travels inside its post instead, as a [Payload] on [Post.Record.rcCard].
  *
- * A card is read from a post's link card. Until it is resolved it is a stub with an empty
+ * A record is read from a post's link card. Until it is resolved it is a stub with an empty
  * [contract] and [data], and the link card's title as its [text].
  */
 @Serializable
@@ -64,6 +64,24 @@ data class RcCard(
     val isResolved: Boolean
         get() = cid != null
 
+    /**
+     * A card carried inside its post, under the post record's [POST_KEY] key: data for a Livery
+     * contract, drawn by a signed Remote Compose template the reader's app already trusts.
+     */
+    @Serializable
+    data class Payload(
+        /** The Livery contract the [data] is for, as `id@major`, for example `social/poll@1`. */
+        val contract: String,
+        /** The card's dataset, as JSON text. */
+        val data: String,
+        /** A design the author asks for, when the reader's catalog has it. */
+        val design: String? = null,
+        /** An exact template, as lowercase hex SHA-256. */
+        val sha256: String? = null,
+        /** Plain text for readers without the template. */
+        val text: String,
+    )
+
     @Serializable
     data class Live(
         val url: GenericUri,
@@ -83,6 +101,9 @@ data class RcCard(
          * Heron resolves back to the card.
          */
         const val PAGE_HOST = "rc.schimke.ee"
+
+        /** The key of a [Payload] in an `app.bsky.feed.post` record. */
+        const val POST_KEY = "ee.schimke.rc.card"
 
         fun pageLink(
             authorId: ProfileId,
