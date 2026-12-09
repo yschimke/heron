@@ -123,14 +123,23 @@ internal fun PostExternalEmbed(
             val isTextPresentation = presentation is Timeline.Presentation.Text
             val showContentPreview = externalRecord == null || !isTextPresentation
 
-            if (showContentPreview) ContentPreview(
-                feature = feature,
-                isBlurred = isBlurred,
-                sharedElementPrefix = sharedElementPrefix,
-                postUri = postUri,
-                gif = gif,
-                presentation = presentation,
-            )
+            if (showContentPreview) {
+                val preview = @Composable {
+                    ContentPreview(
+                        feature = feature,
+                        isBlurred = isBlurred,
+                        sharedElementPrefix = sharedElementPrefix,
+                        postUri = postUri,
+                        gif = gif,
+                        presentation = presentation,
+                    )
+                }
+                if (externalRecord == null && !isBlurred && feature.isRcDocument) RcCard(
+                    uri = feature.uri,
+                    fallback = preview,
+                )
+                else preview()
+            }
             if (isTextPresentation) externalRecord?.onEachRecord { count, index, record ->
                 if (count > 1 && index > 0) HorizontalDivider()
                 when (record) {
