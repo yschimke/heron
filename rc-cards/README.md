@@ -7,7 +7,7 @@ posts carry.
 | --- | --- | --- |
 | `heron/link@1` | `link-card` | a plain link's preview (not GIFs, blurred previews or the media presentations) |
 | `heron/record@1` | `record-card` | an embedded feed, list, starter pack or labeler |
-| `heron/quote@1` | `quote-card` | a quoted post with only text; quotes with media or embeds stay native |
+| `heron/quote@1` | `quote-card` | a quoted post with only plain text; quotes with media, embeds, links, mentions or hashtags stay native |
 | `social/poll@1` | `poll-card` | a poll a post carries (Livery 0.29.0's sample, committed as built) |
 
 `catalog/` is the hand-written source: `catalog.json`, the contracts, and each design's

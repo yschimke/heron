@@ -59,8 +59,9 @@ internal object StandardCards {
     }
 
     /**
-     * A quoted post with only text. One with media, a link card or a further quote is drawn by
-     * Heron's own composable, so this returns null.
+     * A quoted post with only plain text. One with media, a link card, a further quote, or links,
+     * mentions or hashtags in its text is drawn by Heron's own composable, whose text keeps those
+     * tappable, so this returns null.
      */
     fun quote(
         post: Post,
@@ -68,6 +69,7 @@ internal object StandardCards {
     ): JsonObject? {
         if (post.embed != null || post.embeddedRecords.isNotEmpty()) return null
         val record = post.record ?: return null
+        if (record.links.isNotEmpty()) return null
         return buildJsonObject {
             text("name", post.author.displayName?.takeIf(String::isNotBlank) ?: post.author.handle.id, 64)
             text("handle", "@${post.author.handle.id}", 253)
