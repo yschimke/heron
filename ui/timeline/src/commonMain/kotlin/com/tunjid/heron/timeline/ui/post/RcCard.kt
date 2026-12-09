@@ -25,11 +25,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import com.tunjid.heron.data.core.models.ExternalEmbed
 import com.tunjid.heron.data.core.types.GenericUri
+import com.tunjid.heron.data.platform.platformHttpClient
 import ee.schimke.composeai.rcplayer.compose.RcComposeExecutionLimits
 import ee.schimke.composeai.rcplayer.compose.RcComposePlayer
 import ee.schimke.composeai.rcplayer.compose.RcPreparedDocument
 import ee.schimke.composeai.rcplayer.compose.RcPreparedDocumentCache
-import io.ktor.client.HttpClient
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.contentLength
@@ -91,7 +91,7 @@ private val RcPreparedDocument.aspectRatio: Float
 private object RcCards {
     val executionLimits = RcComposeExecutionLimits()
 
-    private val client by lazy { HttpClient() }
+    private val client by lazy { platformHttpClient() }
     private val prepared = RcPreparedDocumentCache(
         maxDocuments = 32,
     )
