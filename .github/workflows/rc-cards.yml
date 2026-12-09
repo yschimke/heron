@@ -1,0 +1,46 @@
+name: Card templates
+
+# Publishes rc-cards/catalog, signed, to the rc-cards release. The signed manifest expires after
+# 14 days, so it is also republished weekly.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - rc-cards/**
+      - scripts/rc-cards/**
+      - .github/workflows/rc-cards.yml
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rc-cards
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'zulu'
+          java-version: 21
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LIVERY_SIGNING_KEY: ${{ secrets.LIVERY_SIGNING_KEY }}
+          LIVERY_KEY_ID: ${{ vars.LIVERY_KEY_ID }}
+        run: |
+          if [ -z "$LIVERY_SIGNING_KEY" ] || [ -z "$LIVERY_KEY_ID" ]; then
+            echo "::notice::No LIVERY_SIGNING_KEY secret or LIVERY_KEY_ID variable: nothing published."
+            exit 0
+          fi
+          key="$RUNNER_TEMP/livery.key"
+          printf '%s\n' "$LIVERY_SIGNING_KEY" > "$key"
+          LIVERY_KEY_FILE="$key" scripts/rc-cards/publish-catalog.sh
+          rm -f "$key"

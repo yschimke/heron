@@ -42,6 +42,8 @@ import ee.schimke.livery.protocol.PlayerCapabilities
 import ee.schimke.livery.protocol.Surfaces
 import ee.schimke.livery.protocol.TemplateRef
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,20 +58,38 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import okio.ByteString.Companion.toByteString
 
 /**
  * The cards' signed catalog: Livery templates published as GitHub release assets, and the key
  * their manifest is signed with. A card plays only in a template from this catalog.
  */
 internal object RcCardCatalog {
+    // The fork's own releases for now, under one tag so app releases never replace it as "latest".
+    // scripts/rc-cards/publish-catalog.sh publishes rc-cards/catalog there.
     const val OWNER = "yschimke"
-    const val REPO = "heron-cards"
+    const val REPO = "heron"
+    const val TAG = "rc-cards"
 
-    /**
-     * The catalog's signing key, `TrustedKey(keyId, publicKey)` with the raw 32-byte Ed25519 key
-     * `livery keygen` writes. Until there is one, cards draw as their posts' link cards.
-     */
-    val trustedKey: TrustedKey? = null
+    /** The catalog key's id, as passed to `livery build --key-id`. */
+    private val KeyId: String? = null
+
+    /** The raw 32-byte Ed25519 public key `livery keygen` writes to `<name>.pub`, base64. */
+    private val PublicKey: String? = null
+
+    /** Until there is a key, cards draw as their posts' link cards. */
+    val trustedKey: TrustedKey? = trustedKey(KeyId, PublicKey)
+
+    @OptIn(ExperimentalEncodingApi::class)
+    fun trustedKey(
+        keyId: String?,
+        publicKey: String?,
+    ): TrustedKey? {
+        if (keyId.isNullOrBlank() || publicKey.isNullOrBlank()) return null
+        val bytes = Base64.decode(publicKey.trim())
+        require(bytes.size == 32) { "an Ed25519 public key is 32 bytes, not ${bytes.size}" }
+        return TrustedKey(keyId, bytes.toByteString())
+    }
 }
 
 /**
@@ -193,7 +213,7 @@ internal object RcCards {
             developmentCatalog != null ->
                 StaticSource(developmentCatalog) to TrustPolicy.AllowUnsigned
             trustedKey != null ->
-                GitHubReleaseSource(RcCardCatalog.OWNER, RcCardCatalog.REPO) to
+                GitHubReleaseSource(RcCardCatalog.OWNER, RcCardCatalog.REPO, RcCardCatalog.TAG) to
                     TrustPolicy.Signed(listOf(trustedKey))
             else -> return null
         }
