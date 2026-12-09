@@ -37,7 +37,9 @@ jobs:
           LIVERY_KEY_ID: ${{ vars.LIVERY_KEY_ID }}
         run: |
           if [ -z "$LIVERY_SIGNING_KEY" ] || [ -z "$LIVERY_KEY_ID" ]; then
-            echo "::notice::No LIVERY_SIGNING_KEY secret or LIVERY_KEY_ID variable: nothing published."
+            echo "::notice::No LIVERY_SIGNING_KEY secret and LIVERY_KEY_ID variable: signing with Livery's development key."
+            unset LIVERY_KEY_ID
+            scripts/rc-cards/publish-catalog.sh
             exit 0
           fi
           key="$RUNNER_TEMP/livery.key"

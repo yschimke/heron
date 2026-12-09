@@ -71,13 +71,17 @@ internal object RcCardCatalog {
     const val REPO = "heron"
     const val TAG = "rc-cards"
 
-    /** The catalog key's id, as passed to `livery build --key-id`. */
-    private val KeyId: String? = null
+    /**
+     * The catalog key's id, as passed to `livery build --key-id`. For now it is Livery's published
+     * development key (`DevelopmentKey` from the Livery release after 0.29.0), which anyone can sign
+     * with: replace both values with a key of the fork's own before a build goes to real users.
+     */
+    private val KeyId: String? = "livery-development"
 
     /** The raw 32-byte Ed25519 public key `livery keygen` writes to `<name>.pub`, base64. */
-    private val PublicKey: String? = null
+    private val PublicKey: String? = "PT63XpujRrGmKje4SKqE0SIijfivy5L9sJVABYsiAiI="
 
-    /** Until there is a key, cards draw as their posts' link cards. */
+    /** Without a key, cards draw as their posts' link cards. */
     val trustedKey: TrustedKey? = trustedKey(KeyId, PublicKey)
 
     @OptIn(ExperimentalEncodingApi::class)
