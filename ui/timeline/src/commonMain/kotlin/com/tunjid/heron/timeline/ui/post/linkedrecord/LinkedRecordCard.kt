@@ -37,6 +37,15 @@ import com.tunjid.heron.timeline.ui.post.PostFeatureTextContent
  * Draws a [LinkedRecord] some other way than Heron's native card, such as from a card template
  * chosen by the record's facts. It's consulted first; it draws [fallback] for a record it doesn't
  * handle, which is Heron's native card, or the link card when the record has nothing to show.
+ *
+ * It's a fallback, never an override. A post's linked record is drawn, in order, by:
+ * 1. Heron's own embed or card, for every collection Heron has a type for and every collection in
+ *    Bluesky's own namespaces. Those never become a [LinkedRecord] (see
+ *    `asLinkedRecordUriOrNull`), so this renderer never sees them.
+ * 2. This renderer, for a record in a collection Heron doesn't know: a catalog's projection, for
+ *    example, when one applies to the record's collection.
+ * 3. [fallback]: Heron's native linked-record card.
+ * 4. The post's link card, when the record has nothing to show.
  */
 fun interface LinkedRecordCardRenderer {
 
