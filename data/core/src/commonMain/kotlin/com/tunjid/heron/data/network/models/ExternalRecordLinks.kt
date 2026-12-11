@@ -137,10 +137,18 @@ internal sealed interface RecordLinkPattern {
                 return true
             }
             segments.forEachIndexed { index, segment ->
-                if (!capture(segment, pathSegments[index])) return null
+                val captured = capture(
+                    placeholder = segment,
+                    value = pathSegments[index],
+                )
+                if (!captured) return null
             }
             queryParameters.forEach { (name, placeholder) ->
-                if (!capture(placeholder, urlQueryParameters[name] ?: return null)) return null
+                val captured = capture(
+                    placeholder = placeholder,
+                    value = urlQueryParameters[name] ?: return null,
+                )
+                if (!captured) return null
             }
             return linkableRecordUriOrNull(
                 actor = actor ?: return null,

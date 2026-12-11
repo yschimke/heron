@@ -533,8 +533,12 @@ internal class MultipleEntitySaver(
             val (fullLinkedRecordEntities, stubLinkedRecordEntities) = linkedRecordEntities.list.partition {
                 it.cid != null
             }
-            linkedRecordDao.insertOrIgnoreLinkedRecords(stubLinkedRecordEntities)
-            linkedRecordDao.upsertLinkedRecords(fullLinkedRecordEntities)
+            linkedRecordDao.insertOrIgnoreLinkedRecords(
+                entities = stubLinkedRecordEntities,
+            )
+            linkedRecordDao.upsertLinkedRecords(
+                entities = fullLinkedRecordEntities,
+            )
         }
 
         if (rockskyArtistEntities.isNotEmpty) {

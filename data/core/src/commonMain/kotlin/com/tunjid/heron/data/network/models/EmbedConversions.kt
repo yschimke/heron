@@ -208,7 +208,9 @@ internal fun ExternalViewExternal.associatedLinkedRecordRefs(): List<Pair<Linked
         .orEmpty()
         .mapNotNull { ref ->
             val recordUri = ref.uri.atUri.asLinkedRecordUriOrNull() ?: return@mapNotNull null
-            recordUri to LinkedRecordId(ref.cid.cid)
+            recordUri to LinkedRecordId(
+                id = ref.cid.cid,
+            )
         }
 
 /**

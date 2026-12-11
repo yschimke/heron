@@ -585,7 +585,13 @@ fun String.asLinkedRecordUriOrNull(): LinkedRecordUri? {
             PlatformNamespaces.none(collection::startsWith) &&
             recordUri.uri.substring(rKeyRange.start, rKeyRange.endExclusive).isRecordKey()
     }
-    return if (isWellFormed == true) LinkedRecordUri(recordUri.uri) else null
+    return if (isWellFormed == true) {
+        LinkedRecordUri(
+            uri = recordUri.uri,
+        )
+    } else {
+        null
+    }
 }
 
 /**
