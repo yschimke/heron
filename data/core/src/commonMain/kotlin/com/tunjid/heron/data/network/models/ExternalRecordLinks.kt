@@ -25,25 +25,28 @@ import com.tunjid.heron.data.core.types.EventUri
 import com.tunjid.heron.data.core.types.ProfileId
 import com.tunjid.heron.data.core.types.RcCardUri
 import com.tunjid.heron.data.core.types.Uri
+import com.tunjid.heron.data.core.types.asRecordUriOrNull
 import com.tunjid.heron.data.core.types.profileId
 import com.tunjid.heron.data.core.types.recordKey
-import com.tunjid.heron.data.core.types.recordUriOrNull
 import com.tunjid.heron.data.core.types.requireCollection
 import com.tunjid.heron.data.database.entities.PopulatedPostEntity
 import com.tunjid.heron.data.database.entities.postembeds.ExternalEmbedEntity
 import com.tunjid.heron.data.utilities.safeDecodeAs
 
+/**
+ * The record a link card's URL names, when it matches one of [RecordLinkPatterns]. The uri keeps
+ * the URL's actor, which may be a handle; [externalRecordUris] checks it against the post.
+ */
 internal fun String.externalRecordUriOrNull(): EmbeddableRecordUri? {
-    val path = removePrefix(Uri.Host.Https.prefix)
+    val address = removePrefix(Uri.Host.Https.prefix)
         .removePrefix("www.")
-        .substringBefore('?')
         .substringBefore('#')
-    return when {
-        path.startsWith(AtmoRsvpProfilePrefix) -> path.atmoRsvpEventUriOrNull()
-        path.startsWith(SmokeSignalPrefix) -> path.smokeSignalEventUriOrNull()
-        path.startsWith(BlackskyEventPrefix) -> path.blackskyEventUriOrNull()
-        path.startsWith(RcCardPagePrefix) -> path.rcCardUriOrNull()
-        else -> null
+    val hostAndPath = address.substringBefore('?')
+    val host = hostAndPath.substringBefore('/')
+    val path = hostAndPath.substringAfter('/', missingDelimiterValue = "")
+    return RecordLinkPatterns.firstNotNullOfOrNull { pattern ->
+        if (pattern.host != host) null
+        else pattern.recordUriOrNull(path = path)
     }
 }
 
@@ -58,11 +61,11 @@ internal fun PostView.externalRecordUris(): List<EmbeddableRecordUri> =
         val profileId = profileIdFromPostOrNull(
             actor = uri.profileId().id,
         ) ?: return@mapNotNull null
-        recordUriOrNull(
-            profileId = profileId,
-            namespace = uri.requireCollection(),
-            recordKey = uri.recordKey,
-        ) as? EmbeddableRecordUri
+        linkableRecordUriOrNull(
+            actor = profileId.id,
+            collection = uri.requireCollection(),
+            recordKey = uri.recordKey.value,
+        )
     }
 
 internal fun PopulatedPostEntity.unresolvedExternalRecordLinks(): List<Pair<ExternalEmbedEntity, EmbeddableRecordUri>> {
@@ -78,72 +81,90 @@ internal fun EmbeddableRecordUri.isSameRecordAs(
     other: EmbeddableRecordUri,
 ) = requireCollection() == other.requireCollection() && recordKey == other.recordKey
 
-private fun String.atmoRsvpEventUriOrNull(): EventUri? {
-    val segments = removePrefix(AtmoRsvpProfilePrefix).pathSegments()
-    if (segments.size != 3 || segments[1] != "e") return null
-    return eventUriOrNull(
-        actor = segments[0],
-        recordKey = segments[2],
-    )
-}
+/**
+ * A page that names one record by its path: [path] is `/`-separated segments, each a literal,
+ * `{actor}` (a DID, or a handle the post must vouch for) or `{rkey}`.
+ */
+internal data class RecordLinkPattern(
+    val host: String,
+    val path: String,
+    val collection: String,
+) {
+    private val segments = path.split('/')
 
-private fun String.smokeSignalEventUriOrNull(): EventUri? {
-    val segments = removePrefix(SmokeSignalPrefix).pathSegments()
-    if (segments.size != 2) return null
-    return eventUriOrNull(
-        actor = segments[0],
-        recordKey = segments[1],
-    )
-}
-
-private fun String.blackskyEventUriOrNull(): EventUri? {
-    val segments = removePrefix(BlackskyEventPrefix).pathSegments()
-    if (segments.size != 2) return null
-    return eventUriOrNull(
-        actor = segments[0],
-        recordKey = segments[1],
-    )
+    fun recordUriOrNull(
+        path: String,
+    ): EmbeddableRecordUri? {
+        val pathSegments = path.removeSuffix("/").split('/')
+        if (pathSegments.size != segments.size) return null
+        var actor: String? = null
+        var recordKey: String? = null
+        segments.forEachIndexed { index, segment ->
+            val value = pathSegments[index]
+            when (segment) {
+                ActorSegment -> actor = value
+                RecordKeySegment -> recordKey = value
+                else -> if (segment != value) return null
+            }
+        }
+        return linkableRecordUriOrNull(
+            actor = actor ?: return null,
+            collection = collection,
+            recordKey = recordKey ?: return null,
+        )
+    }
 }
 
 /**
- * A card page, `<RcCard.PAGE_HOST>/p/<actor>/c/<rkey>`: the link other clients show for an
- * `ee.schimke.rc.card` record.
+ * Link pages Heron resolves to the record they show. Add a page here to have its links resolve;
+ * the collection decides how the record is stored and drawn.
  */
-private fun String.rcCardUriOrNull(): RcCardUri? {
-    val segments = removePrefix(RcCardPagePrefix).pathSegments()
-    if (segments.size != 3 || segments[1] != "c") return null
-    return linkedRecordUriOrNull(
-        actor = segments[0],
-        namespace = RcCardUri.NAMESPACE,
-        recordKey = segments[2],
-        create = ::RcCardUri,
-    )
-}
-
-private fun String.pathSegments(): List<String> =
-    removeSuffix("/").split('/')
-
-private fun eventUriOrNull(
-    actor: String,
-    recordKey: String,
-): EventUri? = linkedRecordUriOrNull(
-    actor = actor,
-    namespace = EventUri.NAMESPACE,
-    recordKey = recordKey,
-    create = ::EventUri,
+internal val RecordLinkPatterns = listOf(
+    // atmo.rsvp event pages.
+    RecordLinkPattern(
+        host = "atmo.rsvp",
+        path = "p/$ActorSegment/e/$RecordKeySegment",
+        collection = EventUri.NAMESPACE,
+    ),
+    // Smoke Signal event pages.
+    RecordLinkPattern(
+        host = "smokesignal.events",
+        path = "$ActorSegment/$RecordKeySegment",
+        collection = EventUri.NAMESPACE,
+    ),
+    // Blacksky event pages.
+    RecordLinkPattern(
+        host = "blacksky.community",
+        path = "event/$ActorSegment/$RecordKeySegment",
+        collection = EventUri.NAMESPACE,
+    ),
+    // Card pages: the link other clients show for an ee.schimke.rc.card record.
+    RecordLinkPattern(
+        host = RcCard.PAGE_HOST,
+        path = "p/$ActorSegment/c/$RecordKeySegment",
+        collection = RcCardUri.NAMESPACE,
+    ),
 )
 
-private inline fun <T : EmbeddableRecordUri> linkedRecordUriOrNull(
+/**
+ * The record at `at://<actor>/<collection>/<recordKey>`, typed, when it's one Heron resolves from
+ * a link card.
+ */
+private fun linkableRecordUriOrNull(
     actor: String,
-    namespace: String,
+    collection: String,
     recordKey: String,
-    create: (String) -> T,
-): T? {
+): EmbeddableRecordUri? {
     // Actors are either DIDs or handles, which always contain a dot. This rules out
     // app routes that share the url shape of a record link.
     if (!actor.startsWith("did:") && '.' !in actor) return null
     if (recordKey.isEmpty()) return null
-    return create("${Uri.Host.AtProto.prefix}$actor/$namespace/$recordKey")
+    return when (val uri = "${Uri.Host.AtProto.prefix}$actor/$collection/$recordKey".asRecordUriOrNull()) {
+        is EventUri,
+        is RcCardUri,
+        -> uri as EmbeddableRecordUri
+        else -> null
+    }
 }
 
 private fun PostView.profileIdFromPostOrNull(
@@ -190,7 +211,5 @@ private fun String.matchesProfile(
     handle: String,
 ) = this == did || equals(handle, ignoreCase = true)
 
-private const val AtmoRsvpProfilePrefix = "atmo.rsvp/p/"
-private const val SmokeSignalPrefix = "smokesignal.events/"
-private const val BlackskyEventPrefix = "blacksky.community/event/"
-private const val RcCardPagePrefix = "${RcCard.PAGE_HOST}/p/"
+private const val ActorSegment = "{actor}"
+private const val RecordKeySegment = "{rkey}"
