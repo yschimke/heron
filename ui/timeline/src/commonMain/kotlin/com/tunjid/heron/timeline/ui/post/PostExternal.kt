@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.tunjid.heron.data.core.models.Event
 import com.tunjid.heron.data.core.models.ExternalEmbed
 import com.tunjid.heron.data.core.models.Gif
+import com.tunjid.heron.data.core.models.LinkedRecord
 import com.tunjid.heron.data.core.models.RcCard
 import com.tunjid.heron.data.core.models.Record
 import com.tunjid.heron.data.core.models.StandardDocument
@@ -115,7 +116,8 @@ internal fun PostExternalEmbed(
                 -> onRecordClicked(
                     externalRecord,
                 )
-                // There's no document or card destination in app, open the browser
+                // There's no document, card or linked record destination in app, open the browser
+                is LinkedRecord,
                 is RcCard,
                 is StandardDocument,
                 -> onUriClicked(feature.uri)
@@ -128,9 +130,10 @@ internal fun PostExternalEmbed(
             verticalArrangement = spacedBy(8.dp),
         ) {
             val isTextPresentation = presentation is Timeline.Presentation.Text
-            // Cards draw as their link card until the app can play them.
+            // Cards and linked records draw as their link card until the app can draw them.
             val showContentPreview = externalRecord == null ||
                 externalRecord is RcCard ||
+                externalRecord is LinkedRecord ||
                 !isTextPresentation
 
             val contentPreview: @Composable () -> Unit = {
@@ -233,7 +236,9 @@ internal fun PostExternalEmbed(
                         },
                     )
                     // Drawn by the content preview above.
-                    is RcCard -> Unit
+                    is LinkedRecord,
+                    is RcCard,
+                    -> Unit
                 }
             }
         }
@@ -363,6 +368,9 @@ private inline fun Record.Embeddable.External.onEachRecord(
         block(1, 0, this)
     }
     is RcCard -> {
+        block(1, 0, this)
+    }
+    is LinkedRecord -> {
         block(1, 0, this)
     }
 }

@@ -29,6 +29,7 @@ import com.tunjid.heron.data.database.daos.EmbedDao
 import com.tunjid.heron.data.database.daos.EventDao
 import com.tunjid.heron.data.database.daos.FeedGeneratorDao
 import com.tunjid.heron.data.database.daos.LabelDao
+import com.tunjid.heron.data.database.daos.LinkedRecordDao
 import com.tunjid.heron.data.database.daos.ListDao
 import com.tunjid.heron.data.database.daos.MessageDao
 import com.tunjid.heron.data.database.daos.NotificationsDao
@@ -49,6 +50,7 @@ import com.tunjid.heron.data.database.entities.FeedGeneratorEntity
 import com.tunjid.heron.data.database.entities.LabelDefinitionEntity
 import com.tunjid.heron.data.database.entities.LabelEntity
 import com.tunjid.heron.data.database.entities.LabelerEntity
+import com.tunjid.heron.data.database.entities.LinkedRecordEntity
 import com.tunjid.heron.data.database.entities.ListEntity
 import com.tunjid.heron.data.database.entities.ListMemberEntity
 import com.tunjid.heron.data.database.entities.MessageEntity
@@ -123,7 +125,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
 @Database(
-    version = 59,
+    version = 60,
     entities = [
         BookmarkEntity::class,
         PostDraftEntity::class,
@@ -178,6 +180,7 @@ import kotlinx.coroutines.IO
         EventEntity::class,
         RsvpEntity::class,
         RcCardEntity::class,
+        LinkedRecordEntity::class,
         RockskyTrackEntity::class,
         RockskyScrobbleEntity::class,
         RockskyAlbumEntity::class,
@@ -308,6 +311,8 @@ import kotlinx.coroutines.IO
         ),
         // Add Remote Compose cards (ee.schimke.rc.card)
         AutoMigration(from = 58, to = 59),
+        // Add records linked from posts in collections without a dedicated table
+        AutoMigration(from = 59, to = 60),
     ],
     exportSchema = true,
 )
@@ -334,6 +339,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun rockskyDao(): RockskyDao
     abstract fun eventDao(): EventDao
     abstract fun rcCardDao(): RcCardDao
+    abstract fun linkedRecordDao(): LinkedRecordDao
 }
 
 // The Room compiler generates the `actual` implementations.

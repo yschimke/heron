@@ -39,6 +39,7 @@ import com.tunjid.heron.data.core.types.FeedGeneratorUri
 import com.tunjid.heron.data.core.types.GenericUri
 import com.tunjid.heron.data.core.types.ImageUri
 import com.tunjid.heron.data.core.types.LabelerUri
+import com.tunjid.heron.data.core.types.LinkedRecordUri
 import com.tunjid.heron.data.core.types.ListUri
 import com.tunjid.heron.data.core.types.PostUri
 import com.tunjid.heron.data.core.types.ProfileId
@@ -212,6 +213,8 @@ fun EmbeddableRecordUri.shareUri(): GenericUri =
                 authorId = profileId(),
                 recordKey = recordKey,
             ).uri
+            // Linked records have no page every client opens; share their AT URI.
+            is LinkedRecordUri -> uri
         },
     )
 
@@ -233,6 +236,7 @@ fun EmbeddableRecordUri.collectionShape() = when (this) {
     is StandardPublicationUri -> DocumentCollectionShape
     is EventUri -> DocumentCollectionShape
     is RcCardUri -> DocumentCollectionShape
+    is LinkedRecordUri -> DocumentCollectionShape
 }
 
 // A stone that swells to one side, like one left in a cove by the tide.

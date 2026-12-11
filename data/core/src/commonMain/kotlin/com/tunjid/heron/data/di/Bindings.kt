@@ -27,6 +27,7 @@ import com.tunjid.heron.data.database.daos.EmbedDao
 import com.tunjid.heron.data.database.daos.EventDao
 import com.tunjid.heron.data.database.daos.FeedGeneratorDao
 import com.tunjid.heron.data.database.daos.LabelDao
+import com.tunjid.heron.data.database.daos.LinkedRecordDao
 import com.tunjid.heron.data.database.daos.ListDao
 import com.tunjid.heron.data.database.daos.MessageDao
 import com.tunjid.heron.data.database.daos.NotificationsDao
@@ -493,6 +494,12 @@ object DataBindings {
     fun provideRcCardDao(
         database: AppDatabase,
     ): RcCardDao = database.rcCardDao()
+
+    @SingleIn(AppScope::class)
+    @Provides
+    fun provideLinkedRecordDao(
+        database: AppDatabase,
+    ): LinkedRecordDao = database.linkedRecordDao()
 
     @SingleIn(AppScope::class)
     @Provides

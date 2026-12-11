@@ -59,6 +59,7 @@ import com.tunjid.heron.data.core.types.RepostUri
 import com.tunjid.heron.data.core.types.StarterPackId
 import com.tunjid.heron.data.core.types.StarterPackUri
 import com.tunjid.heron.data.core.types.asEmbeddableRecordUriOrNull
+import com.tunjid.heron.data.core.types.asLinkedRecordUriOrNull
 import com.tunjid.heron.data.database.entities.PostEntity
 import com.tunjid.heron.data.database.entities.ProfileEntity
 import com.tunjid.heron.data.database.entities.asExternalModel
@@ -181,7 +182,7 @@ internal fun PostView.externalEmbeddedRecordUris() = when (val embed = embed) {
     is PostViewEmbedUnion.GalleryView -> emptyList()
 }
     .mapNotNull {
-        it.atUri.asEmbeddableRecordUriOrNull()
+        it.atUri.asEmbeddableRecordUriOrNull() ?: it.atUri.asLinkedRecordUriOrNull()
     }
     .plus(externalRecordUris())
 

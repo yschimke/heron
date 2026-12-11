@@ -407,4 +407,52 @@ class UriTest {
         val input = "$authority/${ProfileLinkUri.NAMESPACE}/$rkey"
         assertNull(input.asEmbeddableRecordUriOrNull())
     }
+
+    // ----- asLinkedRecordUriOrNull -----
+
+    @Test
+    fun asLinkedRecordUriOrNull_typesUnknownCollections() {
+        val input = "at://$authority/com.whtwnd.blog.entry/$rkey"
+        val parsed = input.asLinkedRecordUriOrNull()
+        assertIs<LinkedRecordUri>(parsed)
+        assertEquals(input, parsed.uri)
+        assertEquals("com.whtwnd.blog.entry", parsed.collection)
+        assertEquals("com.whtwnd.blog.entry", parsed.requireCollection())
+        assertEquals(ProfileId(authority), parsed.profileId())
+        assertEquals(RecordKey(rkey), parsed.recordKey)
+    }
+
+    @Test
+    fun asLinkedRecordUriOrNull_knownCollectionsKeepTheirTypes() {
+        listOf(
+            PostUri.NAMESPACE,
+            StandardDocumentUri.NAMESPACE,
+            EventUri.NAMESPACE,
+            RcCardUri.NAMESPACE,
+            LikeUri.NAMESPACE,
+        ).forEach { collection ->
+            assertNull("at://$authority/$collection/$rkey".asLinkedRecordUriOrNull(), collection)
+        }
+        // Elsewhere, unknown collections stay unknown.
+        assertIs<UnknownRecordUri>("at://$authority/com.whtwnd.blog.entry/$rkey".asRecordUriOrNull())
+        assertNull("at://$authority/com.whtwnd.blog.entry/$rkey".asEmbeddableRecordUriOrNull())
+    }
+
+    @Test
+    fun asLinkedRecordUriOrNull_rejectsMalformedUris() {
+        listOf(
+            "at://$authority/blog/$rkey",
+            "at://$authority/com.example/$rkey",
+            "at://$authority/com..example.thing/$rkey",
+            "at://$authority/com.example.9thing/$rkey",
+            "at://$authority/com.-example.thing/$rkey",
+            "at://$authority/com.example.thing/$rkey/extra",
+            "at://$authority/com.example.thing/..",
+            "at://$authority/com.example.thing/a b",
+            "at://$authority/com.example.thing/",
+            "https://example.com/com.example.thing/$rkey",
+        ).forEach { input ->
+            assertNull(input.asLinkedRecordUriOrNull(), input)
+        }
+    }
 }

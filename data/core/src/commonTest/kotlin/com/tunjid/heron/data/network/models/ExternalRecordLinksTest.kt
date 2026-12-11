@@ -18,6 +18,7 @@ package com.tunjid.heron.data.network.models
 
 import app.bsky.feed.PostView
 import com.tunjid.heron.data.core.types.EventUri
+import com.tunjid.heron.data.core.types.LinkedRecordUri
 import com.tunjid.heron.data.core.types.RcCardUri
 import com.tunjid.heron.data.network.BlueskyJson
 import kotlin.test.Test
@@ -201,6 +202,93 @@ class ExternalRecordLinksTest {
     }
 
     @Test
+    fun pdslsRecordPage_byAuthor_mapsToLinkedRecordUri() {
+        assertEquals(
+            listOf(AuthorEntryUri),
+            postView(link = "https://pdsls.dev/at://bjoernsta.de/com.whtwnd.blog.entry/3lbmvzjtqh52b")
+                .externalRecordUris(),
+        )
+    }
+
+    @Test
+    fun pdslsRecordPage_acceptsEncodedAndCollapsedUris() {
+        listOf(
+            "https://pdsls.dev/at://did:plc:author/com.whtwnd.blog.entry/3lbmvzjtqh52b/",
+            "https://pdsls.dev/at:/did:plc:author/com.whtwnd.blog.entry/3lbmvzjtqh52b",
+            "https://pdsls.dev/at%3A%2F%2Fdid:plc:author%2Fcom.whtwnd.blog.entry%2F3lbmvzjtqh52b",
+        ).forEach { link ->
+            assertEquals(listOf(AuthorEntryUri), postView(link = link).externalRecordUris(), link)
+        }
+    }
+
+    @Test
+    fun pdslsRecordPage_ofAnEvent_keepsTheEventType() {
+        assertEquals(
+            listOf(AuthorEventUri),
+            postView(
+                link = "https://pdsls.dev/at://did:plc:author/community.lexicon.calendar.event/3myx2khkx424z",
+            ).externalRecordUris(),
+        )
+    }
+
+    @Test
+    fun pdslsPages_thatAreNotLinkableRecords_areNotResolved() {
+        listOf(
+            // Bluesky embeds these itself.
+            "https://pdsls.dev/at://did:plc:author/app.bsky.feed.post/3post",
+            "https://pdsls.dev/at://did:plc:author/site.standard.document/3doc",
+            // Not a record.
+            "https://pdsls.dev/at://did:plc:author",
+            "https://pdsls.dev/at://did:plc:author/com.whtwnd.blog.entry",
+            "https://pdsls.dev/settings",
+            "https://pdsls.dev/at://did:plc:author/not-an-nsid/3lbmvzjtqh52b",
+            // Another account's record.
+            "https://pdsls.dev/at://someone.else/com.whtwnd.blog.entry/3lbmvzjtqh52b",
+            "https://pdsls.dev/at://did:plc:someone/com.whtwnd.blog.entry/3lbmvzjtqh52b",
+        ).forEach { link ->
+            assertEquals(emptyList(), postView(link = link).externalRecordUris(), link)
+        }
+    }
+
+    @Test
+    fun whiteWindEntryPages_mapToTheEntry() {
+        listOf(
+            "https://whtwnd.com/bjoernsta.de/3lbmvzjtqh52b",
+            "https://whtwnd.com/did:plc:author/3lbmvzjtqh52b/",
+            "https://whtwnd.com/bjoernsta.de/3lbmvzjtqh52b/bafyreicid",
+            "https://whtwnd.com/bjoernsta.de/entries/Hello%20World?rkey=3lbmvzjtqh52b",
+            "https://www.whtwnd.com/bjoernsta.de/entries/Hello?x=1&rkey=3lbmvzjtqh52b#top",
+        ).forEach { link ->
+            assertEquals(listOf(AuthorEntryUri), postView(link = link).externalRecordUris(), link)
+        }
+    }
+
+    @Test
+    fun whiteWindEntryPage_keepsTheUrlsAuthority() {
+        assertEquals(
+            LinkedRecordUri("at://someone.else/com.whtwnd.blog.entry/3lbmvzjtqh52b"),
+            "https://whtwnd.com/someone.else/3lbmvzjtqh52b".externalRecordUriOrNull(),
+        )
+    }
+
+    @Test
+    fun nonWhiteWindEntryPaths_areNotResolved() {
+        listOf(
+            "https://whtwnd.com/bjoernsta.de",
+            "https://whtwnd.com/bjoernsta.de/edit",
+            "https://whtwnd.com/bjoernsta.de/entries",
+            "https://whtwnd.com/bjoernsta.de/entries/Hello",
+            "https://whtwnd.com/bjoernsta.de/entries/Hello?rkey=not-a-tid",
+            "https://whtwnd.com/bjoernsta.de/notatid",
+            "https://whtwnd.com/about/3lbmvzjtqh52b",
+            "https://whtwnd.com/bjoernsta.de/3lbmvzjtqh52b/bafyreicid/edit",
+            "https://example.com/bjoernsta.de/3lbmvzjtqh52b",
+        ).forEach { link ->
+            assertEquals(emptyList(), postView(link = link).externalRecordUris(), link)
+        }
+    }
+
+    @Test
     fun nonEventPaths_areNotResolved() {
         listOf(
             "https://atmo.rsvp/p/bjoernsta.de",
@@ -272,3 +360,5 @@ private val AuthorEventUri = EventUri("at://did:plc:author/community.lexicon.cal
 private val OrganiserEventUri = EventUri("at://did:plc:organiser/community.lexicon.calendar.event/3myx2khkx424z")
 
 private val AuthorRcCardUri = RcCardUri("at://did:plc:author/ee.schimke.rc.card/3mzcard2k7x2a")
+
+private val AuthorEntryUri = LinkedRecordUri("at://did:plc:author/com.whtwnd.blog.entry/3lbmvzjtqh52b")

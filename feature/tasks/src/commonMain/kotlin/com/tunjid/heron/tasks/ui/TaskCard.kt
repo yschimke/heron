@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tunjid.heron.data.core.models.AppliedLabels
 import com.tunjid.heron.data.core.models.Event
+import com.tunjid.heron.data.core.models.LinkedRecord
 import com.tunjid.heron.data.core.models.RcCard
 import com.tunjid.heron.data.core.models.Record
 import com.tunjid.heron.data.core.models.StandardDocument
@@ -212,6 +213,7 @@ private fun TaskEmbeddedRecord(
             )
         }
         is Event,
+        is LinkedRecord,
         is RcCard,
         -> Unit
     }

@@ -29,6 +29,7 @@ import com.tunjid.heron.data.core.types.Id
 import com.tunjid.heron.data.core.types.ImageUri
 import com.tunjid.heron.data.core.types.LabelerId
 import com.tunjid.heron.data.core.types.LabelerUri
+import com.tunjid.heron.data.core.types.LinkedRecordUri
 import com.tunjid.heron.data.core.types.ListId
 import com.tunjid.heron.data.core.types.ListMemberUri
 import com.tunjid.heron.data.core.types.ListUri
@@ -56,6 +57,7 @@ import com.tunjid.heron.data.core.types.ThreadGateId
 import com.tunjid.heron.data.core.types.ThreadGateUri
 import com.tunjid.heron.data.core.types.Uri
 import com.tunjid.heron.data.core.types.asEmbeddableRecordUriOrNull
+import com.tunjid.heron.data.core.types.asLinkedRecordUriOrNull
 import com.tunjid.heron.data.core.types.asRecordUriOrNull
 import kotlin.time.Instant
 
@@ -148,6 +150,10 @@ internal class UriConverters {
         value?.let(::RcCardUri)
 
     @TypeConverter
+    fun linkedRecordUriFromString(value: String?): LinkedRecordUri? =
+        value?.let(::LinkedRecordUri)
+
+    @TypeConverter
     fun rsvpUriFromString(value: String?): RsvpUri? =
         value?.let(::RsvpUri)
 
@@ -157,7 +163,7 @@ internal class UriConverters {
 
     @TypeConverter
     fun embeddableRecordUriFromString(value: String?): EmbeddableRecordUri? =
-        value?.asEmbeddableRecordUriOrNull()
+        value?.let { it.asEmbeddableRecordUriOrNull() ?: it.asLinkedRecordUriOrNull() }
 
     @TypeConverter
     fun toUriString(uri: Uri?): String? =
