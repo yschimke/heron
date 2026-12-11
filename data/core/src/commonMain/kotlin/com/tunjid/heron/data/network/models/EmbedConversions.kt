@@ -22,6 +22,7 @@ import com.tunjid.heron.data.core.models.StandardPublication
 import com.tunjid.heron.data.core.models.StandardRecommendation
 import com.tunjid.heron.data.core.models.StandardSubscription
 import com.tunjid.heron.data.core.models.stubProfile
+import com.tunjid.heron.data.core.types.EmbeddableRecordUri
 import com.tunjid.heron.data.core.types.GenericId
 import com.tunjid.heron.data.core.types.GenericUri
 import com.tunjid.heron.data.core.types.ImageUri
@@ -209,6 +210,19 @@ internal fun ExternalViewExternal.associatedLinkedRecordRefs(): List<Pair<Linked
             val recordUri = ref.uri.atUri.asLinkedRecordUriOrNull() ?: return@mapNotNull null
             recordUri to LinkedRecordId(ref.cid.cid)
         }
+
+/**
+ * The [recordUris] Heron read from the link URL that [ExternalViewExternal.associatedRefs] does not
+ * already name. A strong ref carries the record's cid; the same record saved again from its URL has
+ * none, and its row would replace the one with the cid.
+ */
+internal fun ExternalViewExternal.withoutStrongRefs(
+    recordUris: List<EmbeddableRecordUri>,
+): List<EmbeddableRecordUri> {
+    val strongRefUris = associatedRefs.orEmpty().mapTo(HashSet()) { it.uri.atUri }
+    if (strongRefUris.isEmpty()) return recordUris
+    return recordUris.filterNot { it.uri in strongRefUris }
+}
 
 /**
  * Maps a hydrated `app.bsky.embed.external#view` to a [LinkPreview], stubbing the
