@@ -15,10 +15,10 @@
 set -euo pipefail
 
 # Livery's development key pair, published on purpose (DevelopmentSigningKey in livery-publish;
-# `livery build --dev-key` from the release after 0.29.0). Not a secret.
+# `livery build --dev-key` from Livery 0.30.0). Not a secret.
 DEV_KEY_ID="livery-development"
 DEV_KEY="MC4CAQAwBQYDK2VwBCIEIKl0N8T/B6ERBEVbfyJsUeVTBr3JWWyzfHyAkOzYJamE"
-LIVERY_VERSION="${LIVERY_VERSION:-0.29.0}"
+LIVERY_VERSION="${LIVERY_VERSION:-0.30.0}"
 REPO="${GITHUB_REPOSITORY:-yschimke/heron}"
 TAG="rc-cards"
 

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.tunjid.heron.data.core.models.ExternalEmbed
 import com.tunjid.heron.data.core.models.LinkedRecord
 import com.tunjid.heron.timeline.ui.post.PostFeatureTextContent
+import com.tunjid.heron.timeline.ui.post.rccard.ProjectedLinkedRecordCardRenderer
 
 /**
  * Draws a [LinkedRecord] some other way than Heron's native card, such as from a card template
@@ -64,8 +65,14 @@ fun interface LinkedRecordCardRenderer {
     }
 }
 
-/** The [LinkedRecordCardRenderer] the timeline consults first. */
-val LocalLinkedRecordCardRenderer = staticCompositionLocalOf { LinkedRecordCardRenderer.Native }
+/**
+ * The [LinkedRecordCardRenderer] the timeline consults first: by default the signed catalog's
+ * projections, which draw every record they don't apply to natively. Provide
+ * [LinkedRecordCardRenderer.Native] to draw every record natively.
+ */
+val LocalLinkedRecordCardRenderer = staticCompositionLocalOf<LinkedRecordCardRenderer> {
+    ProjectedLinkedRecordCardRenderer
+}
 
 private object NativeLinkedRecordCardRenderer : LinkedRecordCardRenderer {
     @Composable

@@ -26,6 +26,7 @@ plugins {
 
 dependencies {
     testImplementation(libs.livery.capture.cmp)
+    testImplementation(libs.livery.projection)
     testImplementation(libs.kotlinx.coroutines.core)
     testImplementation(kotlin("test"))
 }

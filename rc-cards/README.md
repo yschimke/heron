@@ -28,6 +28,21 @@ It is published, signed, as assets of this repository's `rc-cards` release by
 [`.github/workflows/rc-cards.yml`](../.github/workflows/rc-cards.yml) on `main` and weekly. The
 app trusts the key set in `RcCardCatalog`, Livery's development key for now (`ui/timeline/.../rccard/RcCards.kt`).
 
+## Projections
+
+`catalog/projections/` holds [Livery projections](https://livery.coo.ee/projections.html): CEL
+that turns a record of a collection Heron has no code for into one of the contracts above, so a
+catalog update can draw a new kind of linked record without an app release. `whtwnd-blog-entry`
+draws WhiteWind blog posts as `heron/record@1`. Each projection's `examples` must project and bind:
+`./gradlew :rc-cards:test` checks them, and `livery build` refuses the catalog otherwise.
+
+In the app, `ProjectedLinkedRecordCardRenderer` is the timeline's `LocalLinkedRecordCardRenderer`.
+It is a fallback, never an override: only records Heron can't type reach it, and one with no
+projection, a guard that doesn't hold, or a dataset that doesn't bind draws Heron's native
+linked-record card. The record's value is the projection's `value`; its `context` is the record's
+`uri`, `collection`, the post's `link`, its `author` (`did`, `handle`, `displayName`, `avatar`)
+and `facts`, the same facts design selection sees.
+
 ## Keys
 
 For now the catalog is signed with Livery's published **development key** (`livery-development`),

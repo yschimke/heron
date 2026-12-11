@@ -74,7 +74,7 @@ internal object RcCardCatalog {
 
     /**
      * The catalog key's id, as passed to `livery build --key-id`. For now it is Livery's published
-     * development key (`DevelopmentKey` from the Livery release after 0.29.0), which anyone can sign
+     * development key (`DevelopmentKey` from Livery 0.30.0), which anyone can sign
      * with: replace both values with a key of the fork's own before a build goes to real users.
      */
     private val KeyId: String? = "livery-development"
@@ -133,6 +133,8 @@ internal object RcCards {
     class Livery(
         val host: LiveryHost,
         val planner: SlotPlanner,
+        /** The catalog, for the projections that draw records Heron has no code for. */
+        val repository: TemplateRepository,
     )
 
     /**
@@ -289,6 +291,7 @@ internal object RcCards {
                 ),
             ),
             planner = SlotPlanner(repository, events, clock),
+            repository = repository,
         )
     }
 
