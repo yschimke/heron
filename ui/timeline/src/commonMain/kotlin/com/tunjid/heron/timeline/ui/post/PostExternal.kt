@@ -53,6 +53,7 @@ import com.tunjid.heron.media.images.ImageArgs
 import com.tunjid.heron.timeline.ui.PostAction
 import com.tunjid.heron.timeline.ui.event.Event
 import com.tunjid.heron.timeline.ui.post.feature.FeatureContainer
+import com.tunjid.heron.timeline.ui.post.linkedrecord.LinkedRecordSlot
 import com.tunjid.heron.timeline.ui.post.rccard.RcRecordCardSlot
 import com.tunjid.heron.timeline.ui.post.rccard.StandardCardSlot
 import com.tunjid.heron.timeline.ui.post.rccard.StandardCards
@@ -157,7 +158,17 @@ internal fun PostExternalEmbed(
                 externalRecord.isResolved &&
                 !isBlurred &&
                 presentation == Timeline.Presentation.Text.WithEmbed
-            if (playsCard) RcRecordCardSlot(
+            // A linked record, once fetched, draws from its own fields, or as its link card.
+            val drawsLinkedRecord = externalRecord is LinkedRecord &&
+                externalRecord.value != null &&
+                !isBlurred &&
+                presentation == Timeline.Presentation.Text.WithEmbed
+            if (drawsLinkedRecord) LinkedRecordSlot(
+                record = externalRecord as LinkedRecord,
+                link = feature,
+                linkCard = contentPreview,
+            )
+            else if (playsCard) RcRecordCardSlot(
                 card = externalRecord as RcCard,
                 postUri = postUri,
                 fallback = contentPreview,
