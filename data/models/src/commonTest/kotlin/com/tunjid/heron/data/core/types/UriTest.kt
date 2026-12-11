@@ -424,12 +424,43 @@ class UriTest {
 
     @Test
     fun asLinkedRecordUriOrNull_knownCollectionsKeepTheirTypes() {
+        // Every collection Heron has a type for draws natively: a linked record, and so a card
+        // template or projection, is only ever the fallback for collections it doesn't know.
         listOf(
             PostUri.NAMESPACE,
+            FeedGeneratorUri.NAMESPACE,
+            ListUri.NAMESPACE,
+            StarterPackUri.NAMESPACE,
+            LabelerUri.NAMESPACE,
+            LikeUri.NAMESPACE,
+            RepostUri.NAMESPACE,
+            FollowUri.NAMESPACE,
+            BlockUri.NAMESPACE,
+            ProfileVerificationUri.NAMESPACE,
+            ProfileLinkUri.NAMESPACE,
+            StandardPublicationUri.NAMESPACE,
             StandardDocumentUri.NAMESPACE,
+            AlbumUri.NAMESPACE,
+            TrackUri.NAMESPACE,
+            ArtistUri.NAMESPACE,
+            ScrobbleUri.NAMESPACE,
+            StandardSubscriptionUri.NAMESPACE,
+            StandardRecommendationUri.NAMESPACE,
             EventUri.NAMESPACE,
             RcCardUri.NAMESPACE,
-            LikeUri.NAMESPACE,
+            RsvpUri.NAMESPACE,
+            ListMemberUri.NAMESPACE,
+            ThreadGateUri.NAMESPACE,
+            PostGateUri.NAMESPACE,
+        ).forEach { collection ->
+            assertNull("at://$authority/$collection/$rkey".asLinkedRecordUriOrNull(), collection)
+        }
+        // Nor are the platform's own collections without a type.
+        listOf(
+            "app.bsky.actor.profile",
+            "app.bsky.graph.listblock",
+            "chat.bsky.actor.declaration",
+            "com.atproto.lexicon.schema",
         ).forEach { collection ->
             assertNull("at://$authority/$collection/$rkey".asLinkedRecordUriOrNull(), collection)
         }
