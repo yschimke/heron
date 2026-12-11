@@ -573,16 +573,26 @@ fun String.asEmbeddableRecordUriOrNull(): EmbeddableRecordUri? {
 /**
  * This at-uri as a [LinkedRecordUri], when it names a single record in a well formed collection
  * that has no dedicated type. Collections Heron knows keep their own types, so this returns null
- * for them.
+ * for them, as it does for every collection in Bluesky's and the protocol's own namespaces
+ * ([PlatformNamespaces]): Heron draws those itself, so a linked record is only ever the fallback
+ * for another app's records.
  */
 fun String.asLinkedRecordUriOrNull(): LinkedRecordUri? {
     val recordUri = asRecordUriOrNull() as? UnknownRecordUri ?: return null
     val isWellFormed = recordUri.uri.atUriComponents { _, collectionRange, rKeyRange ->
-        recordUri.uri.substring(collectionRange.start, collectionRange.endExclusive).isNsid() &&
+        val collection = recordUri.uri.substring(collectionRange.start, collectionRange.endExclusive)
+        collection.isNsid() &&
+            PlatformNamespaces.none(collection::startsWith) &&
             recordUri.uri.substring(rKeyRange.start, rKeyRange.endExclusive).isRecordKey()
     }
     return if (isWellFormed == true) LinkedRecordUri(recordUri.uri) else null
 }
+
+/**
+ * The namespaces of Bluesky and the AT Protocol itself. Their collections are never linked records,
+ * typed or not ([ThreadGateUri] and [PostGateUri], say, aren't record uris).
+ */
+private val PlatformNamespaces = listOf("app.bsky.", "chat.bsky.", "com.atproto.", "tools.ozone.")
 
 /**
  * Whether this is a namespaced identifier: a reversed domain authority and a name, for example
