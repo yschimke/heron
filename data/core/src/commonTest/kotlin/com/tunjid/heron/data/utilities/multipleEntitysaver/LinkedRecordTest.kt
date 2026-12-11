@@ -25,6 +25,7 @@ import com.tunjid.heron.data.core.types.StandardDocumentUri
 import com.tunjid.heron.data.network.BlueskyJson
 import com.tunjid.heron.data.network.models.associatedLinkedRecordRefs
 import com.tunjid.heron.data.network.models.associatedStandardRefs
+import com.tunjid.heron.data.network.models.withoutStrongRefs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -66,6 +67,20 @@ class LinkedRecordTest {
     @Test
     fun associatedRefs_withoutRefs_areEmpty() {
         assertEquals(emptyList(), externalView().associatedLinkedRecordRefs())
+    }
+
+    @Test
+    fun urlRecords_namedByAStrongRef_areDropped() {
+        // Saved again from the URL with no cid, the record would replace the row with its cid.
+        val external = externalView(EntryUri to "bafyentry")
+        val fromUrl = listOf(LinkedRecordUri(EntryUri), LinkedRecordUri(OtherEntryUri))
+        assertEquals(listOf(LinkedRecordUri(OtherEntryUri)), external.withoutStrongRefs(fromUrl))
+    }
+
+    @Test
+    fun urlRecords_withoutRefs_areKept() {
+        val fromUrl = listOf(LinkedRecordUri(EntryUri))
+        assertEquals(fromUrl, externalView().withoutStrongRefs(fromUrl))
     }
 
     @Test
@@ -149,6 +164,8 @@ private fun externalView(
 )
 
 private const val EntryUri = "at://did:plc:author/com.whtwnd.blog.entry/3lbmvzjtqh52b"
+
+private const val OtherEntryUri = "at://did:plc:author/com.whtwnd.blog.entry/3other"
 
 private const val DocumentUri = "at://did:plc:author/site.standard.document/3doc"
 
