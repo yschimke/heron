@@ -802,17 +802,27 @@ internal class OfflineRecordResolver(
                         .asExternalModel()
                 }
 
-            is LinkedRecordUri -> fetchRecordAndSaveCreator(uri, viewingProfileId)
+            is LinkedRecordUri -> fetchRecordAndSaveCreator(
+                recordUri = uri,
+                viewingProfileId = viewingProfileId,
+            )
                 .mapCatchingUnlessCancelled { response ->
                     multipleEntitySaverProvider.saveInTransaction {
                         add(
                             linkedRecordUri = uri,
-                            linkedRecordCid = LinkedRecordId(requireNotNull(response.cid).cid),
-                            value = BlueskyJson.encodeToString(JsonContent.serializer(), response.value),
+                            linkedRecordCid = LinkedRecordId(
+                                id = requireNotNull(response.cid).cid,
+                            ),
+                            value = BlueskyJson.encodeToString(
+                                serializer = JsonContent.serializer(),
+                                value = response.value,
+                            ),
                             fetchedAt = Clock.System.now(),
                         )
                     }
-                    linkedRecordDao.linkedRecord(uri)
+                    linkedRecordDao.linkedRecord(
+                        uri = uri,
+                    )
                         .filterNotNull()
                         .first()
                         .asExternalModel()
@@ -920,7 +930,9 @@ internal class OfflineRecordResolver(
             }
             is EventUri -> eventDao.deleteEvent(uri)
             is RcCardUri -> rcCardDao.deleteCard(uri)
-            is LinkedRecordUri -> linkedRecordDao.deleteLinkedRecord(uri)
+            is LinkedRecordUri -> linkedRecordDao.deleteLinkedRecord(
+                uri = uri,
+            )
             is RsvpUri -> transactionWriter.inTransaction {
                 eventDao.decrementRsvpCounts(
                     rsvpUri = uri,

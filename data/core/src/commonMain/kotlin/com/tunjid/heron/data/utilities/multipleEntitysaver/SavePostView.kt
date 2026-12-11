@@ -67,7 +67,9 @@ internal fun MultipleEntitySaver.add(
             postUri = postEntity.uri,
             viewingProfileId = viewingProfileId,
         )
-        externalView.external.withoutStrongRefs(postView.externalRecordUris()).forEach { recordUri ->
+        externalView.external.withoutStrongRefs(
+            recordUris = postView.externalRecordUris(),
+        ).forEach { recordUri ->
             maybeAddHeronIndexedExternalRecord(
                 recordUri = recordUri,
                 externalEmbed = externalView.external.asExternalEmbedEntity(),

@@ -46,7 +46,13 @@ class LinkedRecordTest {
         )
 
         assertEquals(
-            listOf(LinkedRecordUri(EntryUri) to LinkedRecordId("bafyentry")),
+            listOf(
+                LinkedRecordUri(
+                    uri = EntryUri,
+                ) to LinkedRecordId(
+                    id = "bafyentry",
+                ),
+            ),
             external.associatedLinkedRecordRefs(),
         )
     }
@@ -59,7 +65,9 @@ class LinkedRecordTest {
         )
 
         assertEquals(
-            StandardDocumentUri(DocumentUri),
+            StandardDocumentUri(
+                uri = DocumentUri,
+            ),
             external.associatedStandardRefs()?.documentUri,
         )
     }
@@ -73,36 +81,81 @@ class LinkedRecordTest {
     fun urlRecords_namedByAStrongRef_areDropped() {
         // Saved again from the URL with no cid, the record would replace the row with its cid.
         val external = externalView(EntryUri to "bafyentry")
-        val fromUrl = listOf(LinkedRecordUri(EntryUri), LinkedRecordUri(OtherEntryUri))
-        assertEquals(listOf(LinkedRecordUri(OtherEntryUri)), external.withoutStrongRefs(fromUrl))
+        val fromUrl = listOf(
+            LinkedRecordUri(
+                uri = EntryUri,
+            ),
+            LinkedRecordUri(
+                uri = OtherEntryUri,
+            ),
+        )
+        assertEquals(
+            listOf(
+                LinkedRecordUri(
+                    uri = OtherEntryUri,
+                ),
+            ),
+            external.withoutStrongRefs(
+                recordUris = fromUrl,
+            ),
+        )
     }
 
     @Test
     fun urlRecords_withoutRefs_areKept() {
-        val fromUrl = listOf(LinkedRecordUri(EntryUri))
-        assertEquals(fromUrl, externalView().withoutStrongRefs(fromUrl))
+        val fromUrl = listOf(
+            LinkedRecordUri(
+                uri = EntryUri,
+            ),
+        )
+        assertEquals(
+            fromUrl,
+            externalView().withoutStrongRefs(
+                recordUris = fromUrl,
+            ),
+        )
     }
 
     @Test
     fun fetchedRecord_keepsItsValue() {
         val value = BlueskyJson.encodeToString(
-            JsonContent.serializer(),
-            BlueskyJson.decodeFromString<JsonContent>(EntryValue),
+            serializer = JsonContent.serializer(),
+            value = BlueskyJson.decodeFromString<JsonContent>(
+                string = EntryValue,
+            ),
         )
         val entity = linkedRecordEntity(
-            linkedRecordUri = LinkedRecordUri(EntryUri),
-            linkedRecordCid = LinkedRecordId("bafyentry"),
+            linkedRecordUri = LinkedRecordUri(
+                uri = EntryUri,
+            ),
+            linkedRecordCid = LinkedRecordId(
+                id = "bafyentry",
+            ),
             value = value,
             fetchedAt = FetchedAt,
         )
 
-        assertEquals(LinkedRecordId("bafyentry"), entity.cid)
-        assertEquals(ProfileId("did:plc:author"), entity.authorId)
+        assertEquals(
+            LinkedRecordId(
+                id = "bafyentry",
+            ),
+            entity.cid,
+        )
+        assertEquals(
+            ProfileId(
+                id = "did:plc:author",
+            ),
+            entity.authorId,
+        )
         assertEquals("com.whtwnd.blog.entry", entity.collection)
         assertEquals(FetchedAt, entity.fetchedAt)
         assertEquals(
-            Json.parseToJsonElement(EntryValue),
-            Json.parseToJsonElement(requireNotNull(entity.value)),
+            Json.parseToJsonElement(
+                string = EntryValue,
+            ),
+            Json.parseToJsonElement(
+                string = requireNotNull(entity.value),
+            ),
         )
     }
 
@@ -110,13 +163,22 @@ class LinkedRecordTest {
     fun oversizedRecord_keepsItsCidButNotItsValue() {
         val content = "x".repeat(LinkedRecord.MAX_VALUE_BYTES)
         val entity = linkedRecordEntity(
-            linkedRecordUri = LinkedRecordUri(EntryUri),
-            linkedRecordCid = LinkedRecordId("bafyentry"),
+            linkedRecordUri = LinkedRecordUri(
+                uri = EntryUri,
+            ),
+            linkedRecordCid = LinkedRecordId(
+                id = "bafyentry",
+            ),
             value = """{"content":"$content"}""",
             fetchedAt = FetchedAt,
         )
 
-        assertEquals(LinkedRecordId("bafyentry"), entity.cid)
+        assertEquals(
+            LinkedRecordId(
+                id = "bafyentry",
+            ),
+            entity.cid,
+        )
         assertNull(entity.value)
     }
 
@@ -125,8 +187,12 @@ class LinkedRecordTest {
         val value = """{"content":"${"x".repeat(LinkedRecord.MAX_VALUE_BYTES - 14)}"}"""
         assertEquals(LinkedRecord.MAX_VALUE_BYTES, value.encodeToByteArray().size)
         val entity = linkedRecordEntity(
-            linkedRecordUri = LinkedRecordUri(EntryUri),
-            linkedRecordCid = LinkedRecordId("bafyentry"),
+            linkedRecordUri = LinkedRecordUri(
+                uri = EntryUri,
+            ),
+            linkedRecordCid = LinkedRecordId(
+                id = "bafyentry",
+            ),
             value = value,
             fetchedAt = FetchedAt,
         )
@@ -137,13 +203,20 @@ class LinkedRecordTest {
     @Test
     fun stub_isUnresolvedAndHasNoValue() {
         val stub = stubLinkedRecordEntity(
-            linkedRecordUri = LinkedRecordUri(EntryUri),
+            linkedRecordUri = LinkedRecordUri(
+                uri = EntryUri,
+            ),
         )
 
         assertNull(stub.cid)
         assertNull(stub.value)
         assertNull(stub.fetchedAt)
-        assertEquals(ProfileId("did:plc:author"), stub.authorId)
+        assertEquals(
+            ProfileId(
+                id = "did:plc:author",
+            ),
+            stub.authorId,
+        )
         assertEquals("com.whtwnd.blog.entry", stub.collection)
     }
 }
@@ -169,7 +242,9 @@ private const val OtherEntryUri = "at://did:plc:author/com.whtwnd.blog.entry/3ot
 
 private const val DocumentUri = "at://did:plc:author/site.standard.document/3doc"
 
-private val FetchedAt = Instant.fromEpochMilliseconds(1_765_000_000_000)
+private val FetchedAt = Instant.fromEpochMilliseconds(
+    epochMilliseconds = 1_765_000_000_000,
+)
 
 private const val EntryValue = """
 {
