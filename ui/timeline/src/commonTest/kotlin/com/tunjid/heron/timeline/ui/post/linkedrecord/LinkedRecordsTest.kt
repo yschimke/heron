@@ -39,8 +39,8 @@ class LinkedRecordsTest {
                 description = "A first entry",
             ),
             LinkedRecords.summary(
-                record(
-                    """{ "name": "ignored", "title": "Hello world", "summary": "A first entry" }""",
+                record = record(
+                    value = """{ "name": "ignored", "title": "Hello world", "summary": "A first entry" }""",
                 ),
             ),
         )
@@ -49,8 +49,8 @@ class LinkedRecordsTest {
     @Test
     fun summary_fallsBackThroughTitleFieldsAndSkipsNonStrings() {
         val summary = LinkedRecords.summary(
-            record(
-                """{ "title": 4, "name": " ", "displayName": "Ada", "description": { "a": 1 }, "content": "Line one\n\n  line two" }""",
+            record = record(
+                value = """{ "title": 4, "name": " ", "displayName": "Ada", "description": { "a": 1 }, "content": "Line one\n\n  line two" }""",
             ),
         )
         assertEquals("Ada", summary?.title)
@@ -60,7 +60,9 @@ class LinkedRecordsTest {
     @Test
     fun summary_doesNotRepeatTextUsedAsTheTitle() {
         val summary = LinkedRecords.summary(
-            record("""{ "text": "Only text" }"""),
+            record = record(
+                value = """{ "text": "Only text" }""",
+            ),
         )
         assertEquals("Only text", summary?.title)
         assertNull(summary?.description)
@@ -69,7 +71,9 @@ class LinkedRecordsTest {
     @Test
     fun summary_truncatesLongText() {
         val summary = LinkedRecords.summary(
-            record("""{ "title": "${"t".repeat(500)}", "description": "${"d".repeat(500)}" }"""),
+            record = record(
+                value = """{ "title": "${"t".repeat(500)}", "description": "${"d".repeat(500)}" }""",
+            ),
         )
         assertEquals(LinkedRecords.MAX_TITLE_LENGTH, summary?.title?.length)
         assertEquals('…', summary?.title?.last())
@@ -78,10 +82,21 @@ class LinkedRecordsTest {
 
     @Test
     fun summary_isNullWithoutATitleOrValue() {
-        assertNull(LinkedRecords.summary(record("""{ "description": "No title", "count": 3 }""")))
-        assertNull(LinkedRecords.summary(record(value = null)))
-        assertNull(LinkedRecords.summary(record("""[1, 2]""")))
-        assertNull(LinkedRecords.summary(record("""{ not json""")))
+        listOf(
+            """{ "description": "No title", "count": 3 }""",
+            null,
+            """[1, 2]""",
+            """{ not json""",
+        ).forEach { value ->
+            assertNull(
+                actual = LinkedRecords.summary(
+                    record = record(
+                        value = value,
+                    ),
+                ),
+                message = value,
+            )
+        }
     }
 
     @Test
@@ -100,9 +115,11 @@ class LinkedRecordsTest {
             ),
             LinkedRecords.facts(
                 record = record(
-                    """{ "${'$'}type": "com.whtwnd.blog.entry", "title": "Hi", "content": "Body" }""",
+                    value = """{ "${'$'}type": "com.whtwnd.blog.entry", "title": "Hi", "content": "Body" }""",
                 ),
-                link = GenericUri("https://www.WhtWnd.com/author.bsky.social/3lbmvzjtqh52b?x=1"),
+                link = GenericUri(
+                    uri = "https://www.WhtWnd.com/author.bsky.social/3lbmvzjtqh52b?x=1",
+                ),
             ),
         )
     }
@@ -128,22 +145,51 @@ class LinkedRecordsTest {
 
     @Test
     fun authority_reversesTheNsidAuthority() {
-        assertEquals("frontpage.unravel.fyi", LinkedRecords.authority("fyi.unravel.frontpage.post"))
-        assertEquals("unravel.fyi", LinkedRecords.source("fyi.unravel.frontpage.post"))
-        assertEquals("example.com", LinkedRecords.source("com.example.thing"))
+        assertEquals(
+            expected = "frontpage.unravel.fyi",
+            actual = LinkedRecords.authority(
+                collection = "fyi.unravel.frontpage.post",
+            ),
+        )
+        assertEquals(
+            expected = "unravel.fyi",
+            actual = LinkedRecords.source(
+                collection = "fyi.unravel.frontpage.post",
+            ),
+        )
+        assertEquals(
+            expected = "example.com",
+            actual = LinkedRecords.source(
+                collection = "com.example.thing",
+            ),
+        )
     }
 }
 
 private fun record(
     value: String?,
 ) = LinkedRecord(
-    uri = LinkedRecordUri("at://did:plc:author/com.whtwnd.blog.entry/3lbmvzjtqh52b"),
-    cid = value?.let { LinkedRecordId("bafyrecord") },
+    uri = LinkedRecordUri(
+        uri = "at://did:plc:author/com.whtwnd.blog.entry/3lbmvzjtqh52b",
+    ),
+    cid = value?.let {
+        LinkedRecordId(
+            id = "bafyrecord",
+        )
+    },
     author = stubProfile(
-        did = ProfileId("did:plc:author"),
-        handle = ProfileHandle("author.bsky.social"),
+        did = ProfileId(
+            id = "did:plc:author",
+        ),
+        handle = ProfileHandle(
+            id = "author.bsky.social",
+        ),
     ),
     collection = "com.whtwnd.blog.entry",
     value = value,
-    fetchedAt = value?.let { Instant.fromEpochMilliseconds(0) },
+    fetchedAt = value?.let {
+        Instant.fromEpochMilliseconds(
+            epochMilliseconds = 0,
+        )
+    },
 )

@@ -61,18 +61,32 @@ internal object LinkedRecords {
      * card draws instead.
      */
     fun summary(record: LinkedRecord): LinkedRecordSummary? {
-        val value = valueObject(record) ?: return null
+        val value = valueObject(
+            record = record,
+        ) ?: return null
         val (titleField, title) = TitleFields.firstNotNullOfOrNull { field ->
-            value.text(field)?.let { field to it }
+            value.text(
+                field = field,
+            )?.let { field to it }
         } ?: return null
         val description = DescriptionFields
             .asSequence()
             .filter { it != titleField }
-            .firstNotNullOfOrNull { field -> value.text(field) }
+            .firstNotNullOfOrNull { field ->
+                value.text(
+                    field = field,
+                )
+            }
         return LinkedRecordSummary(
-            source = source(record.collection),
-            title = title.truncate(MAX_TITLE_LENGTH),
-            description = description?.truncate(MAX_DESCRIPTION_LENGTH),
+            source = source(
+                collection = record.collection,
+            ),
+            title = title.truncate(
+                maxLength = MAX_TITLE_LENGTH,
+            ),
+            description = description?.truncate(
+                maxLength = MAX_DESCRIPTION_LENGTH,
+            ),
         )
     }
 
@@ -95,12 +109,24 @@ internal object LinkedRecords {
     ): Map<String, String> = buildMap {
         val collection = record.collection
         put("record.collection", collection)
-        put("record.authority", authority(collection))
-        put("record.domain", source(collection))
+        put(
+            "record.authority",
+            authority(
+                collection = collection,
+            ),
+        )
+        put(
+            "record.domain",
+            source(
+                collection = collection,
+            ),
+        )
         put("record.name", collection.substringAfterLast('.'))
         put("record.did", record.author.did.id)
         put("record.rkey", record.uri.recordKey.value)
-        valueObject(record)?.let { value ->
+        valueObject(
+            record = record,
+        )?.let { value ->
             (value["\$type"] as? JsonPrimitive)
                 ?.takeIf(JsonPrimitive::isString)
                 ?.let { put("record.type", it.content) }

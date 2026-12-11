@@ -96,7 +96,11 @@ internal fun LinkedRecordSlot(
             link = link.uri,
         )
     }
-    val summary = remember(record) { LinkedRecords.summary(record) }
+    val summary = remember(record) {
+        LinkedRecords.summary(
+            record = record,
+        )
+    }
     renderer.Card(
         record = record,
         link = link,
@@ -134,7 +138,9 @@ private fun LinkedRecordCard(
             text = summary.source,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Bold,
+            ),
             color = MaterialTheme.colorScheme.primary,
         )
         PostFeatureTextContent(
