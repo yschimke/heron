@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import com.tunjid.heron.data.core.models.Event
 import com.tunjid.heron.data.core.models.ExternalEmbed
 import com.tunjid.heron.data.core.models.Gif
+import com.tunjid.heron.data.core.models.LinkedRecord
+import com.tunjid.heron.data.core.models.RcCard
 import com.tunjid.heron.data.core.models.Record
 import com.tunjid.heron.data.core.models.StandardDocument
 import com.tunjid.heron.data.core.models.StandardPublication
@@ -51,6 +53,10 @@ import com.tunjid.heron.media.images.ImageArgs
 import com.tunjid.heron.timeline.ui.PostAction
 import com.tunjid.heron.timeline.ui.event.Event
 import com.tunjid.heron.timeline.ui.post.feature.FeatureContainer
+import com.tunjid.heron.timeline.ui.post.linkedrecord.LinkedRecordSlot
+import com.tunjid.heron.timeline.ui.post.rccard.RcRecordCardSlot
+import com.tunjid.heron.timeline.ui.post.rccard.StandardCardSlot
+import com.tunjid.heron.timeline.ui.post.rccard.StandardCards
 import com.tunjid.heron.timeline.ui.standard.Document
 import com.tunjid.heron.timeline.ui.standard.Publication
 import com.tunjid.heron.timeline.ui.withEmbeddingPostUriPrefix
@@ -111,9 +117,13 @@ internal fun PostExternalEmbed(
                 -> onRecordClicked(
                     externalRecord,
                 )
-                // There's no document destination in app, open the browser
-                is StandardDocument -> onUriClicked(feature.uri)
-                null -> Unit
+                // There's no document, card or linked record destination in app, open the browser
+                is LinkedRecord,
+                is RcCard,
+                is StandardDocument,
+                -> onUriClicked(feature.uri)
+                // A plain link opens in the browser too.
+                null -> onUriClicked(feature.uri)
             }
         },
     ) {
@@ -121,16 +131,55 @@ internal fun PostExternalEmbed(
             verticalArrangement = spacedBy(8.dp),
         ) {
             val isTextPresentation = presentation is Timeline.Presentation.Text
-            val showContentPreview = externalRecord == null || !isTextPresentation
+            // Cards and linked records draw as their link card until the app can draw them.
+            val showContentPreview = externalRecord == null ||
+                externalRecord is RcCard ||
+                externalRecord is LinkedRecord ||
+                !isTextPresentation
 
-            if (showContentPreview) ContentPreview(
-                feature = feature,
-                isBlurred = isBlurred,
-                sharedElementPrefix = sharedElementPrefix,
-                postUri = postUri,
-                gif = gif,
-                presentation = presentation,
+            val contentPreview: @Composable () -> Unit = {
+                ContentPreview(
+                    feature = feature,
+                    isBlurred = isBlurred,
+                    sharedElementPrefix = sharedElementPrefix,
+                    postUri = postUri,
+                    gif = gif,
+                    presentation = presentation,
+                )
+            }
+            // A plain link draws from the catalog's link card where it can. GIFs, blurred
+            // previews and the media presentations keep Heron's own.
+            val playsLinkCard = externalRecord == null &&
+                gif == null &&
+                !isBlurred &&
+                presentation == Timeline.Presentation.Text.WithEmbed
+            // A card record, once fetched, plays: live while it streams, else in its template.
+            val playsCard = externalRecord is RcCard &&
+                externalRecord.isResolved &&
+                !isBlurred &&
+                presentation == Timeline.Presentation.Text.WithEmbed
+            // A linked record, once fetched, draws from its own fields, or as its link card.
+            val drawsLinkedRecord = externalRecord is LinkedRecord &&
+                externalRecord.value != null &&
+                !isBlurred &&
+                presentation == Timeline.Presentation.Text.WithEmbed
+            if (drawsLinkedRecord) LinkedRecordSlot(
+                record = externalRecord as LinkedRecord,
+                link = feature,
+                linkCard = contentPreview,
             )
+            else if (playsCard) RcRecordCardSlot(
+                card = externalRecord as RcCard,
+                postUri = postUri,
+                fallback = contentPreview,
+            )
+            else if (playsLinkCard) StandardCardSlot(
+                contract = StandardCards.Link,
+                key = "${postUri.uri}#link",
+                data = remember(feature) { StandardCards.link(feature) },
+                fallback = contentPreview,
+            )
+            else if (showContentPreview) contentPreview()
             if (isTextPresentation) externalRecord?.onEachRecord { count, index, record ->
                 if (count > 1 && index > 0) HorizontalDivider()
                 when (record) {
@@ -197,6 +246,10 @@ internal fun PostExternalEmbed(
                             )
                         },
                     )
+                    // Drawn by the content preview above.
+                    is LinkedRecord,
+                    is RcCard,
+                    -> Unit
                 }
             }
         }
@@ -323,6 +376,12 @@ private inline fun Record.Embeddable.External.onEachRecord(
         block(1, 0, this)
     }
     is StandardPublication -> {
+        block(1, 0, this)
+    }
+    is RcCard -> {
+        block(1, 0, this)
+    }
+    is LinkedRecord -> {
         block(1, 0, this)
     }
 }

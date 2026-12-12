@@ -42,6 +42,7 @@ import com.tunjid.heron.data.core.models.LinkTarget
 import com.tunjid.heron.data.core.models.MediaList
 import com.tunjid.heron.data.core.models.Post
 import com.tunjid.heron.data.core.models.Profile
+import com.tunjid.heron.data.core.models.RcCard
 import com.tunjid.heron.data.core.models.Record
 import com.tunjid.heron.data.core.models.StarterPack
 import com.tunjid.heron.data.core.models.Timeline
@@ -58,13 +59,22 @@ import com.tunjid.heron.timeline.ui.post.feature.FeatureContainer
 import com.tunjid.heron.timeline.ui.post.feature.InvisiblePostPost
 import com.tunjid.heron.timeline.ui.post.feature.QuotedPost
 import com.tunjid.heron.timeline.ui.post.feature.UnknownPostPost
+import com.tunjid.heron.timeline.ui.post.rccard.RcCardSlot
+import com.tunjid.heron.timeline.ui.post.rccard.StandardCardSlot
+import com.tunjid.heron.timeline.ui.post.rccard.StandardCards
 import com.tunjid.heron.timeline.ui.withEmbeddingPostUriPrefix
 import com.tunjid.heron.timeline.utilities.SensitiveContentBox
+import com.tunjid.heron.timeline.utilities.format
 import com.tunjid.heron.ui.PaneTransitionScope
 import com.tunjid.heron.ui.icons.HeronIcons
 import com.tunjid.heron.ui.icons.regular.HideImage
 import heron.ui.timeline.generated.resources.Res
+import heron.ui.timeline.generated.resources.feed_by
+import heron.ui.timeline.generated.resources.labeling_service_by
+import heron.ui.timeline.generated.resources.liked_by
+import heron.ui.timeline.generated.resources.list_by
 import heron.ui.timeline.generated.resources.no_media
+import heron.ui.timeline.generated.resources.starter_pack_by
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.stringResource
 
@@ -76,6 +86,7 @@ fun PostEmbed(
     nativeEmbeddedRecord: Record.Embeddable.Native?,
     externalEmbeddedRecord: Record.Embeddable.External?,
     postUri: PostUri,
+    rcCard: RcCard.Payload? = null,
     isBlurred: Boolean,
     canUnblur: Boolean,
     blurLabel: String,
@@ -106,25 +117,38 @@ fun PostEmbed(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (embed) {
-                is ExternalEmbed -> PostExternalEmbed(
-                    feature = embed,
-                    externalRecord = externalEmbeddedRecord,
-                    postUri = postUri,
-                    sharedElementPrefix = sharedElementPrefix,
-                    presentation = presentation,
-                    isBlurred = isBlurred,
-                    paneTransitionScope = paneTransitionScope,
-                    onUriClicked = { uri ->
-                        uriHandler.openUri(uri.uri)
-                    },
-                    onRecordClicked = { record ->
-                        onEmbeddedRecordClicked(
-                            record,
-                            null,
+                is ExternalEmbed -> {
+                    val linkCard: @Composable () -> Unit = {
+                        PostExternalEmbed(
+                            feature = embed,
+                            externalRecord = externalEmbeddedRecord,
+                            postUri = postUri,
+                            sharedElementPrefix = sharedElementPrefix,
+                            presentation = presentation,
+                            isBlurred = isBlurred,
+                            paneTransitionScope = paneTransitionScope,
+                            onUriClicked = { uri ->
+                                uriHandler.openUri(uri.uri)
+                            },
+                            onRecordClicked = { record ->
+                                onEmbeddedRecordClicked(
+                                    record,
+                                    null,
+                                )
+                            },
+                            onRecordInteraction = onRecordInteraction,
                         )
-                    },
-                    onRecordInteraction = onRecordInteraction,
-                )
+                    }
+                    // A card the post carries plays in place of its link card, which other clients show.
+                    if (rcCard != null && !isBlurred) RcCardSlot(
+                        card = rcCard,
+                        postUri = postUri,
+                        modifier = Modifier
+                            .fillMaxWidth(),
+                        fallback = linkCard,
+                    )
+                    else linkCard()
+                }
 
                 is MediaList -> PostMedia(
                     modifier = Modifier
@@ -172,7 +196,14 @@ fun PostEmbed(
                         )
                     }
 
-                    Timeline.Presentation.Text.WithEmbed -> Unit
+                    // SensitiveContentBox only overlays; it does not blur, so a hidden card is not drawn.
+                    Timeline.Presentation.Text.WithEmbed -> if (rcCard != null && !isBlurred) RcCardSlot(
+                        card = rcCard,
+                        postUri = postUri,
+                        modifier = Modifier
+                            .fillMaxWidth(),
+                        fallback = {},
+                    )
                 }
             }
             if (presentation == Timeline.Presentation.Text.WithEmbed) {
@@ -218,14 +249,26 @@ fun PostEmbed(
                             onEmbeddedRecordClicked(nativeEmbeddedRecord, null)
                         },
                     ) {
-                        FeedGenerator(
-                            modifier = EmbeddedRecordPaddingModifier,
-                            paneTransitionScope = paneTransitionScope,
-                            sharedElementPrefix = recordSharedElementPrefix,
-                            feedGenerator = nativeEmbeddedRecord,
-                            status = null,
-                            onFeedGeneratorStatusUpdated = {},
-                        )
+                        StandardCardSlot(
+                            contract = StandardCards.Record,
+                            key = nativeEmbeddedRecord.uri.uri,
+                            data = StandardCards.record(
+                                title = nativeEmbeddedRecord.displayName,
+                                subtitle = stringResource(Res.string.feed_by, nativeEmbeddedRecord.creator.handle.id),
+                                description = nativeEmbeddedRecord.description,
+                                stat = stringResource(Res.string.liked_by, format(nativeEmbeddedRecord.likeCount ?: 0L)),
+                                avatar = nativeEmbeddedRecord.avatar,
+                            ),
+                        ) {
+                            FeedGenerator(
+                                modifier = EmbeddedRecordPaddingModifier,
+                                paneTransitionScope = paneTransitionScope,
+                                sharedElementPrefix = recordSharedElementPrefix,
+                                feedGenerator = nativeEmbeddedRecord,
+                                status = null,
+                                onFeedGeneratorStatusUpdated = {},
+                            )
+                        }
                     }
                     is FeedList -> FeatureContainer(
                         onClick = {
@@ -235,14 +278,26 @@ fun PostEmbed(
                             )
                         },
                     ) {
-                        FeedList(
-                            modifier = EmbeddedRecordPaddingModifier,
-                            paneTransitionScope = paneTransitionScope,
-                            sharedElementPrefix = recordSharedElementPrefix,
-                            list = nativeEmbeddedRecord,
-                            status = null,
-                            onListStatusUpdated = {},
-                        )
+                        StandardCardSlot(
+                            contract = StandardCards.Record,
+                            key = nativeEmbeddedRecord.uri.uri,
+                            data = StandardCards.record(
+                                title = nativeEmbeddedRecord.name,
+                                subtitle = stringResource(Res.string.list_by, nativeEmbeddedRecord.creator.handle.id),
+                                description = nativeEmbeddedRecord.description,
+                                stat = null,
+                                avatar = nativeEmbeddedRecord.avatar,
+                            ),
+                        ) {
+                            FeedList(
+                                modifier = EmbeddedRecordPaddingModifier,
+                                paneTransitionScope = paneTransitionScope,
+                                sharedElementPrefix = recordSharedElementPrefix,
+                                list = nativeEmbeddedRecord,
+                                status = null,
+                                onListStatusUpdated = {},
+                            )
+                        }
                     }
                     is StarterPack -> FeatureContainer(
                         onClick = {
@@ -252,19 +307,43 @@ fun PostEmbed(
                             )
                         },
                     ) {
-                        StarterPack(
+                        StandardCardSlot(
+                            contract = StandardCards.Record,
+                            key = nativeEmbeddedRecord.uri.uri,
+                            data = StandardCards.record(
+                                title = nativeEmbeddedRecord.name,
+                                subtitle = stringResource(Res.string.starter_pack_by, nativeEmbeddedRecord.creator.handle.id),
+                                description = nativeEmbeddedRecord.description,
+                                stat = null,
+                                avatar = nativeEmbeddedRecord.creator.avatar,
+                            ),
+                        ) {
+                            StarterPack(
+                                modifier = EmbeddedRecordPaddingModifier,
+                                paneTransitionScope = paneTransitionScope,
+                                sharedElementPrefix = recordSharedElementPrefix,
+                                starterPack = nativeEmbeddedRecord,
+                            )
+                        }
+                    }
+                    is Labeler -> StandardCardSlot(
+                        contract = StandardCards.Record,
+                        key = nativeEmbeddedRecord.uri.uri,
+                        data = StandardCards.record(
+                            title = nativeEmbeddedRecord.creator.displayName ?: "",
+                            subtitle = stringResource(Res.string.labeling_service_by, nativeEmbeddedRecord.creator.handle.id),
+                            description = nativeEmbeddedRecord.creator.description,
+                            stat = null,
+                            avatar = nativeEmbeddedRecord.creator.avatar,
+                        ),
+                    ) {
+                        Labeler(
                             modifier = EmbeddedRecordPaddingModifier,
                             paneTransitionScope = paneTransitionScope,
                             sharedElementPrefix = recordSharedElementPrefix,
-                            starterPack = nativeEmbeddedRecord,
+                            labeler = nativeEmbeddedRecord,
                         )
                     }
-                    is Labeler -> Labeler(
-                        modifier = EmbeddedRecordPaddingModifier,
-                        paneTransitionScope = paneTransitionScope,
-                        sharedElementPrefix = recordSharedElementPrefix,
-                        labeler = nativeEmbeddedRecord,
-                    )
                     null -> Unit
                 }
             }

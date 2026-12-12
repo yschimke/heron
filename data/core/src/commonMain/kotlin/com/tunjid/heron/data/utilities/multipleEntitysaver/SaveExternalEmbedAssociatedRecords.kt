@@ -29,9 +29,11 @@ import com.tunjid.heron.data.core.types.GenericUri
 import com.tunjid.heron.data.core.types.Id
 import com.tunjid.heron.data.core.types.ImageUri
 import com.tunjid.heron.data.core.types.LabelerUri
+import com.tunjid.heron.data.core.types.LinkedRecordUri
 import com.tunjid.heron.data.core.types.ListUri
 import com.tunjid.heron.data.core.types.PostUri
 import com.tunjid.heron.data.core.types.ProfileId
+import com.tunjid.heron.data.core.types.RcCardUri
 import com.tunjid.heron.data.core.types.StandardDocumentUri
 import com.tunjid.heron.data.core.types.StandardPublicationUri
 import com.tunjid.heron.data.core.types.StandardRecommendationUri
@@ -48,6 +50,7 @@ import com.tunjid.heron.data.database.entities.postembeds.PostExternalAssociated
 import com.tunjid.heron.data.database.entities.postembeds.PostExternalAssociatedRecordEntity
 import com.tunjid.heron.data.network.models.article
 import com.tunjid.heron.data.network.models.articlePublication
+import com.tunjid.heron.data.network.models.associatedLinkedRecordRefs
 import com.tunjid.heron.data.network.models.associatedStandardRefs
 import com.tunjid.heron.data.network.models.profileEntity
 import com.tunjid.heron.data.network.models.stubProfileEntity
@@ -58,7 +61,8 @@ import kotlin.time.Instant
 /**
  * Persists the `site.standard.*` records that back a post's `app.bsky.embed.external`
  * (via `associatedRefs` + the hydrated `viewExternalSource`) so they can be resolved into the
- * post's `embeddedRecords` offline-first, without a second network call.
+ * post's `embeddedRecords` offline-first, without a second network call. Refs to collections
+ * without a dedicated type are stubbed as linked records, which are fetched when read.
  *
  * The rows are written as STUBS ([StandardDocumentEntity.cid] / [StandardPublicationEntity.cid] are
  * `null`) so [MultipleEntitySaver.flushPendingOperations] routes them through `insertOrIgnore` and
@@ -76,11 +80,38 @@ internal fun MultipleEntitySaver.addBlueskyIndexedExternalAssociatedRecords(
     viewingProfileId: ProfileId?,
 ) {
     val externalView = view.external
-    val refs = externalView.associatedStandardRefs() ?: return
     val externalEmbedUri = GenericUri(externalView.uri.uri)
     val associatedProfiles = externalView.associatedProfiles
         .orEmpty()
         .associateBy { it.did.did }
+
+    // Records in collections without a dedicated type are stubbed here and fetched on read.
+    val linkedRecordRefs = externalView.associatedLinkedRecordRefs()
+    linkedRecordRefs.forEach { (linkedRecordUri, linkedRecordCid) ->
+        addAssociatedProfile(
+            profileId = linkedRecordUri.profileId(),
+            associatedProfiles = associatedProfiles,
+        )
+        add(stubLinkedRecordEntity(linkedRecordUri = linkedRecordUri))
+        add(
+            associatedRecord(
+                postUri = postUri,
+                externalEmbedUri = externalEmbedUri,
+                recordUri = linkedRecordUri,
+                recordCid = linkedRecordCid,
+            ),
+        )
+    }
+
+    val refs = externalView.associatedStandardRefs()
+    if (refs == null) {
+        if (linkedRecordRefs.isNotEmpty()) addAssociatedProfiles(
+            externalView = externalView,
+            postUri = postUri,
+            externalEmbedUri = externalEmbedUri,
+        )
+        return
+    }
 
     val source = externalView.source
 
@@ -164,7 +195,21 @@ internal fun MultipleEntitySaver.addBlueskyIndexedExternalAssociatedRecords(
         }
     }
 
-    // The owners of the backing records (viewExternal.associatedProfiles).
+    addAssociatedProfiles(
+        externalView = externalView,
+        postUri = postUri,
+        externalEmbedUri = externalEmbedUri,
+    )
+}
+
+/**
+ * The owners of the backing records (viewExternal.associatedProfiles).
+ */
+private fun MultipleEntitySaver.addAssociatedProfiles(
+    externalView: ExternalViewExternal,
+    postUri: PostUri,
+    externalEmbedUri: GenericUri,
+) {
     externalView.associatedProfiles?.forEachIndexed { index, profile ->
         add(profile.profileEntity())
         add(
@@ -189,6 +234,17 @@ internal fun MultipleEntitySaver.maybeAddHeronIndexedExternalRecord(
                 eventUri = recordUri,
                 name = externalEmbed.title,
                 description = externalEmbed.description,
+            ),
+        )
+        is RcCardUri -> add(
+            stubRcCardEntity(
+                rcCardUri = recordUri,
+                text = externalEmbed.title,
+            ),
+        )
+        is LinkedRecordUri -> add(
+            stubLinkedRecordEntity(
+                linkedRecordUri = recordUri,
             ),
         )
         is FeedGeneratorUri,

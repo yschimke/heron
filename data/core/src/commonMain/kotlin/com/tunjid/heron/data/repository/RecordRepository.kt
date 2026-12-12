@@ -25,8 +25,10 @@ import com.tunjid.heron.data.core.types.EventUri
 import com.tunjid.heron.data.core.types.FeedGeneratorUri
 import com.tunjid.heron.data.core.types.GenericUri
 import com.tunjid.heron.data.core.types.LabelerUri
+import com.tunjid.heron.data.core.types.LinkedRecordUri
 import com.tunjid.heron.data.core.types.ListUri
 import com.tunjid.heron.data.core.types.PostUri
+import com.tunjid.heron.data.core.types.RcCardUri
 import com.tunjid.heron.data.core.types.RecordUri
 import com.tunjid.heron.data.core.types.StandardDocumentId
 import com.tunjid.heron.data.core.types.StandardDocumentUri
@@ -39,8 +41,10 @@ import com.tunjid.heron.data.core.utilities.asFailureOutcome
 import com.tunjid.heron.data.database.daos.EventDao
 import com.tunjid.heron.data.database.daos.FeedGeneratorDao
 import com.tunjid.heron.data.database.daos.LabelDao
+import com.tunjid.heron.data.database.daos.LinkedRecordDao
 import com.tunjid.heron.data.database.daos.ListDao
 import com.tunjid.heron.data.database.daos.PostDao
+import com.tunjid.heron.data.database.daos.RcCardDao
 import com.tunjid.heron.data.database.daos.StandardSiteDao
 import com.tunjid.heron.data.database.daos.StarterPackDao
 import com.tunjid.heron.data.database.entities.asExternalModel
@@ -115,6 +119,8 @@ internal class OfflineFirstRecordRepository(
     private val feedGeneratorDao: FeedGeneratorDao,
     private val standardSiteDao: StandardSiteDao,
     private val eventDao: EventDao,
+    private val rcCardDao: RcCardDao,
+    private val linkedRecordDao: LinkedRecordDao,
     private val savedStateDataSource: SavedStateDataSource,
     private val recordResolver: RecordResolver,
     private val profileLookup: ProfileLookup,
@@ -196,6 +202,16 @@ internal class OfflineFirstRecordRepository(
                             )
                                 .distinctUntilChangedMap { it.firstOrNull()?.asExternalModel() }
                         }
+
+                is RcCardUri -> rcCardDao.cards(
+                    listOf(resolvedUri),
+                )
+                    .distinctUntilChangedMap { it.firstOrNull()?.asExternalModel() }
+
+                is LinkedRecordUri -> linkedRecordDao.linkedRecords(
+                    listOf(resolvedUri),
+                )
+                    .distinctUntilChangedMap { it.firstOrNull()?.asExternalModel() }
             }
                 .filterNotNull()
                 .withRefresh {

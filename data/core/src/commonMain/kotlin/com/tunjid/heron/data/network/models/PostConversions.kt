@@ -39,6 +39,7 @@ import com.tunjid.heron.data.core.models.ImageList
 import com.tunjid.heron.data.core.models.Label
 import com.tunjid.heron.data.core.models.Labeler
 import com.tunjid.heron.data.core.models.Post
+import com.tunjid.heron.data.core.models.RcCard
 import com.tunjid.heron.data.core.models.Record
 import com.tunjid.heron.data.core.models.StarterPack
 import com.tunjid.heron.data.core.models.toUrlEncodedBase64
@@ -58,6 +59,7 @@ import com.tunjid.heron.data.core.types.RepostUri
 import com.tunjid.heron.data.core.types.StarterPackId
 import com.tunjid.heron.data.core.types.StarterPackUri
 import com.tunjid.heron.data.core.types.asEmbeddableRecordUriOrNull
+import com.tunjid.heron.data.core.types.asLinkedRecordUriOrNull
 import com.tunjid.heron.data.database.entities.PostEntity
 import com.tunjid.heron.data.database.entities.ProfileEntity
 import com.tunjid.heron.data.database.entities.asExternalModel
@@ -180,7 +182,7 @@ internal fun PostView.externalEmbeddedRecordUris() = when (val embed = embed) {
     is PostViewEmbedUnion.GalleryView -> emptyList()
 }
     .mapNotNull {
-        it.atUri.asEmbeddableRecordUriOrNull()
+        it.atUri.asEmbeddableRecordUriOrNull() ?: it.atUri.asLinkedRecordUriOrNull()
     }
     .plus(externalRecordUris())
 
@@ -344,6 +346,7 @@ internal fun JsonContent.asPostEntityRecordData(): PostEntity.RecordData? =
         // `via` is a Heron-custom field not present on the bundled `app.bsky.feed.Post`
         // lexicon, so read it directly from the underlying JSON.
         val via = stringOrNull("via")
+        val rcCard = rcCardPayloadOrNull()
 
         val embeddedUri: EmbeddableRecordUri? = when (val embed = bskyPost.embed) {
             is PostEmbedUnion.Record ->
@@ -357,7 +360,10 @@ internal fun JsonContent.asPostEntityRecordData(): PostEntity.RecordData? =
 
         PostEntity.RecordData(
             text = bskyPost.text,
-            base64EncodedRecord = bskyPost.toPostRecord(via = via).toUrlEncodedBase64(),
+            base64EncodedRecord = bskyPost.toPostRecord(
+                via = via,
+                rcCard = rcCard,
+            ).toUrlEncodedBase64(),
             createdAt = bskyPost.createdAt,
             embeddedRecordUri = embeddedUri,
             via = via,
@@ -368,6 +374,7 @@ internal fun JsonContent.asPostEntityRecordData(): PostEntity.RecordData? =
 
 private fun BskyPost.toPostRecord(
     via: String?,
+    rcCard: RcCard.Payload?,
 ) = Post.Record(
     text = text,
     createdAt = createdAt,
@@ -381,6 +388,7 @@ private fun BskyPost.toPostRecord(
         )
     },
     via = via,
+    rcCard = rcCard,
 )
 
 private fun PostView.nonPostEmbeddedRecord(): Record.Embeddable? {

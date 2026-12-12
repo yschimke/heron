@@ -29,6 +29,7 @@ import com.tunjid.heron.data.core.types.Id
 import com.tunjid.heron.data.core.types.ImageUri
 import com.tunjid.heron.data.core.types.LabelerId
 import com.tunjid.heron.data.core.types.LabelerUri
+import com.tunjid.heron.data.core.types.LinkedRecordUri
 import com.tunjid.heron.data.core.types.ListId
 import com.tunjid.heron.data.core.types.ListMemberUri
 import com.tunjid.heron.data.core.types.ListUri
@@ -41,6 +42,7 @@ import com.tunjid.heron.data.core.types.ProfileLinkId
 import com.tunjid.heron.data.core.types.ProfileLinkUri
 import com.tunjid.heron.data.core.types.ProfileUri
 import com.tunjid.heron.data.core.types.ProfileVerificationUri
+import com.tunjid.heron.data.core.types.RcCardUri
 import com.tunjid.heron.data.core.types.RecordUri
 import com.tunjid.heron.data.core.types.RsvpUri
 import com.tunjid.heron.data.core.types.StandardDocumentId
@@ -55,6 +57,7 @@ import com.tunjid.heron.data.core.types.ThreadGateId
 import com.tunjid.heron.data.core.types.ThreadGateUri
 import com.tunjid.heron.data.core.types.Uri
 import com.tunjid.heron.data.core.types.asEmbeddableRecordUriOrNull
+import com.tunjid.heron.data.core.types.asLinkedRecordUriOrNull
 import com.tunjid.heron.data.core.types.asRecordUriOrNull
 import kotlin.time.Instant
 
@@ -143,6 +146,14 @@ internal class UriConverters {
         value?.let(::EventUri)
 
     @TypeConverter
+    fun rcCardUriFromString(value: String?): RcCardUri? =
+        value?.let(::RcCardUri)
+
+    @TypeConverter
+    fun linkedRecordUriFromString(value: String?): LinkedRecordUri? =
+        value?.let(::LinkedRecordUri)
+
+    @TypeConverter
     fun rsvpUriFromString(value: String?): RsvpUri? =
         value?.let(::RsvpUri)
 
@@ -152,7 +163,7 @@ internal class UriConverters {
 
     @TypeConverter
     fun embeddableRecordUriFromString(value: String?): EmbeddableRecordUri? =
-        value?.asEmbeddableRecordUriOrNull()
+        value?.let { it.asEmbeddableRecordUriOrNull() ?: it.asLinkedRecordUriOrNull() }
 
     @TypeConverter
     fun toUriString(uri: Uri?): String? =

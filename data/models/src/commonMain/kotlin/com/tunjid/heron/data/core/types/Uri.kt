@@ -73,6 +73,8 @@ fun RecordUri.requireCollection(): String =
         is StandardRecommendationUri -> StandardRecommendationUri.NAMESPACE
         is EventUri -> EventUri.NAMESPACE
         is RsvpUri -> RsvpUri.NAMESPACE
+        is RcCardUri -> RcCardUri.NAMESPACE
+        is LinkedRecordUri -> collection
         is AlbumUri -> AlbumUri.NAMESPACE
         is TrackUri -> TrackUri.NAMESPACE
         is ArtistUri -> ArtistUri.NAMESPACE
@@ -381,6 +383,43 @@ value class EventUri(
 
 @Serializable
 @JvmInline
+value class RcCardUri(
+    override val uri: String,
+) : Uri,
+    RecordUri,
+    EmbeddableRecordUri {
+    override fun toString(): String = uri
+
+    companion object {
+        const val NAMESPACE = "ee.schimke.rc.card"
+    }
+}
+
+/**
+ * A record in a collection Heron has no dedicated type for, that a post links to: through its link
+ * card's `associatedRefs`, or a link card URL that names the record. Only those paths make one
+ * (see [asLinkedRecordUriOrNull]); anywhere else, such a uri stays an [UnknownRecordUri].
+ */
+@Serializable
+@JvmInline
+value class LinkedRecordUri(
+    override val uri: String,
+) : Uri,
+    RecordUri,
+    EmbeddableRecordUri {
+    override fun toString(): String = uri
+
+    /** The record's collection NSID. */
+    val collection: String
+        get() = requireNotNull(
+            uri.atUriComponents { _, collectionRange, _ ->
+                uri.substring(collectionRange.start, collectionRange.endExclusive)
+            },
+        )
+}
+
+@Serializable
+@JvmInline
 value class RsvpUri(
     override val uri: String,
 ) : Uri,
@@ -500,6 +539,7 @@ fun String.asRecordUriOrNull(): RecordUri? = atUriComponents { _, collectionRang
         StandardRecommendationUri.NAMESPACE -> StandardRecommendationUri(normalized)
         EventUri.NAMESPACE -> EventUri(normalized)
         RsvpUri.NAMESPACE -> RsvpUri(normalized)
+        RcCardUri.NAMESPACE -> RcCardUri(normalized)
         AlbumUri.NAMESPACE -> AlbumUri(normalized)
         ArtistUri.NAMESPACE -> ArtistUri(normalized)
         TrackUri.NAMESPACE -> TrackUri(normalized)
@@ -524,10 +564,75 @@ fun String.asEmbeddableRecordUriOrNull(): EmbeddableRecordUri? {
             StandardPublicationUri.NAMESPACE -> StandardPublicationUri(normalized)
             StandardDocumentUri.NAMESPACE -> StandardDocumentUri(normalized)
             EventUri.NAMESPACE -> EventUri(normalized)
+            RcCardUri.NAMESPACE -> RcCardUri(normalized)
             else -> null
         }
     }
 }
+
+/**
+ * This at-uri as a [LinkedRecordUri], when it names a single record in a well formed collection
+ * that has no dedicated type. Collections Heron knows keep their own types, so this returns null
+ * for them, as it does for every collection in Bluesky's and the protocol's own namespaces
+ * ([PlatformNamespaces]): Heron draws those itself, so a linked record is only ever the fallback
+ * for another app's records.
+ */
+fun String.asLinkedRecordUriOrNull(): LinkedRecordUri? {
+    val recordUri = asRecordUriOrNull() as? UnknownRecordUri ?: return null
+    val isWellFormed = recordUri.uri.atUriComponents { _, collectionRange, rKeyRange ->
+        val collection = recordUri.uri.substring(collectionRange.start, collectionRange.endExclusive)
+        collection.isNsid() &&
+            PlatformNamespaces.none(collection::startsWith) &&
+            recordUri.uri.substring(rKeyRange.start, rKeyRange.endExclusive).isRecordKey()
+    }
+    return if (isWellFormed == true) {
+        LinkedRecordUri(
+            uri = recordUri.uri,
+        )
+    } else {
+        null
+    }
+}
+
+/**
+ * The namespaces of Bluesky and the AT Protocol itself. Their collections are never linked records,
+ * typed or not ([ThreadGateUri] and [PostGateUri], say, aren't record uris).
+ */
+private val PlatformNamespaces = listOf("app.bsky.", "chat.bsky.", "com.atproto.", "tools.ozone.")
+
+/**
+ * Whether this is a namespaced identifier: a reversed domain authority and a name, for example
+ * `com.example.blog.entry`.
+ */
+private fun String.isNsid(): Boolean {
+    if (length > 317) return false
+    val segments = split('.')
+    if (segments.size < 3) return false
+    val authority = segments.dropLast(1)
+    val name = segments.last()
+    return authority.all { segment ->
+        segment.length in 1..63 &&
+            segment.first() != '-' &&
+            segment.last() != '-' &&
+            segment.all { it.isAsciiLetterOrDigit() || it == '-' }
+    } &&
+        !authority.first().first().isDigit() &&
+        name.length in 1..63 &&
+        name.first().isAsciiLetter() &&
+        name.all(Char::isAsciiLetterOrDigit)
+}
+
+private fun String.isRecordKey(): Boolean =
+    length in 1..512 &&
+        this != "." &&
+        this != ".." &&
+        all { it.isAsciiLetterOrDigit() || it in RecordKeySymbols }
+
+private fun Char.isAsciiLetter() = this in 'a'..'z' || this in 'A'..'Z'
+
+private fun Char.isAsciiLetterOrDigit() = isAsciiLetter() || this in '0'..'9'
+
+private const val RecordKeySymbols = "._:~-"
 
 private fun String.withAtProtoPrefix(): String =
     if (startsWith(Uri.Host.AtProto.prefix)) this

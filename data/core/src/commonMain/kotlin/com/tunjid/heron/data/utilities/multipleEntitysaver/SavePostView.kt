@@ -40,6 +40,7 @@ import com.tunjid.heron.data.network.models.quotedPostEmbedEntities
 import com.tunjid.heron.data.network.models.quotedPostEntity
 import com.tunjid.heron.data.network.models.quotedPostProfileView
 import com.tunjid.heron.data.network.models.stubProfileEntity
+import com.tunjid.heron.data.network.models.withoutStrongRefs
 
 internal fun MultipleEntitySaver.add(
     viewingProfileId: ProfileId?,
@@ -66,7 +67,9 @@ internal fun MultipleEntitySaver.add(
             postUri = postEntity.uri,
             viewingProfileId = viewingProfileId,
         )
-        postView.externalRecordUris().forEach { recordUri ->
+        externalView.external.withoutStrongRefs(
+            recordUris = postView.externalRecordUris(),
+        ).forEach { recordUri ->
             maybeAddHeronIndexedExternalRecord(
                 recordUri = recordUri,
                 externalEmbed = externalView.external.asExternalEmbedEntity(),

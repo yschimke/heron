@@ -1,0 +1,24 @@
+{
+  "id": "whtwnd-blog-entry",
+  "kind": "com.whtwnd.blog.entry",
+  "contract": "heron/record@1",
+  "when": "value.?visibility.orValue('public') == 'public' && has(value.title)",
+  "inputs": {
+    "title": "value.title.truncate(120)",
+    "subtitle": "('Blog post by @' + context.author.handle).truncate(120)",
+    "description": "value.?content.orValue('').truncate(300)",
+    "hasDescription": "value.?content.orValue('') != ''",
+    "avatar": "context.author.?avatar"
+  },
+  "facts": { "record.kind": "'blog'" },
+  "examples": {
+    "full": {
+      "value": { "$type": "com.whtwnd.blog.entry", "title": "Writing a CEL interpreter", "content": "Projections turn records an app has never seen into a card it already knows how to draw.", "visibility": "public", "createdAt": "2026-12-11T12:00:00Z" },
+      "context": { "uri": "at://did:plc:alice/com.whtwnd.blog.entry/3kabc", "collection": "com.whtwnd.blog.entry", "link": "https://whtwnd.com/alice.example/3kabc", "author": { "did": "did:plc:alice", "handle": "alice.example", "avatar": "https://cdn.bsky.app/img/avatar/plain/did:plc:alice/abc@jpeg" }, "facts": {} }
+    },
+    "untitledAvatarless": {
+      "value": { "$type": "com.whtwnd.blog.entry", "title": "Notes", "content": "" },
+      "context": { "author": { "did": "did:plc:bob", "handle": "bob.example" } }
+    }
+  }
+}

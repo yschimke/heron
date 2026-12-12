@@ -74,6 +74,8 @@ data class Post(
         val links: List<Link> = emptyList(),
         val replyRef: ReplyRef? = null,
         val via: String? = null,
+        /** A card carried inside the post, read from the record's [RcCard.POST_KEY] key. */
+        val rcCard: RcCard.Payload? = null,
     ) : UrlEncodableModel
 
     @Serializable
