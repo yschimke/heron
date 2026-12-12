@@ -59,6 +59,7 @@ include(
     ":composeApp",
     ":desktopApp",
     ":data:core",
+    ":rc-cards",
     ":data:files",
     ":data:graze",
     ":data:logging",

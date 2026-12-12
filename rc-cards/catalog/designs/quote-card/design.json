@@ -1,0 +1,1 @@
+{ "id": "quote-card", "contract": "heron/quote@1", "title": "Quoted post", "author": "heron", "install": "Always" }

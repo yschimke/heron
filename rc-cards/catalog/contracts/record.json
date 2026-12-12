@@ -1,0 +1,19 @@
+{
+  "id": "heron/record", "major": 1, "title": "Record card", "dataSource": "App",
+  "inputs": {
+    "title": { "type": "string", "required": true, "maxLength": 120 },
+    "subtitle": { "type": "string", "maxLength": 120, "description": "what it is and who made it: \"Feed by @alice.bsky.social\"" },
+    "description": { "type": "string", "maxLength": 300 },
+    "stat": { "type": "string", "maxLength": 40, "description": "one figure, formatted: \"Liked by 1.2K\"" },
+    "avatar": { "type": "image" },
+    "hasDescription": { "type": "bool", "default": false },
+    "hasStat": { "type": "bool", "default": false },
+    "theme.onSurface": { "type": "color", "role": "onSurface" },
+    "theme.onSurfaceVariant": { "type": "color", "role": "onSurfaceVariant" },
+    "theme.surfaceVariant": { "type": "color", "role": "surfaceVariant" }
+  },
+  "examples": {
+    "feed": { "title": "Discover", "subtitle": "Feed by @bsky.app", "description": "Trending content from your personal network", "stat": "Liked by 120K", "avatar": "app:avatar", "hasDescription": true, "hasStat": true },
+    "list": { "title": "Kotlin folks", "subtitle": "Curation list by @alice.bsky.social" }
+  }
+}

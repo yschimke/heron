@@ -19,6 +19,7 @@ package com.tunjid.heron.timeline.ui.post.feature
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -58,9 +59,12 @@ import com.tunjid.heron.timeline.ui.post.PostHeadline
 import com.tunjid.heron.timeline.ui.post.PostMedia
 import com.tunjid.heron.timeline.ui.post.PostText
 import com.tunjid.heron.timeline.ui.post.PostVideo
+import com.tunjid.heron.timeline.ui.post.rccard.StandardCardSlot
+import com.tunjid.heron.timeline.ui.post.rccard.StandardCards
 import com.tunjid.heron.timeline.utilities.SensitiveContentBox
 import com.tunjid.heron.timeline.utilities.avatarSharedElementKey
 import com.tunjid.heron.timeline.utilities.icon
+import com.tunjid.heron.timeline.utilities.roundComponent
 import com.tunjid.heron.ui.PaneTransitionScope
 import com.tunjid.heron.ui.shapes.Circle
 import heron.ui.timeline.generated.resources.Res
@@ -95,123 +99,135 @@ internal fun QuotedPost(
             modifier = Modifier.padding(8.dp),
             onClick = onClick,
         ) {
-            Row(
-                horizontalArrangement = spacedBy(8.dp),
+            val createdAt = quotedPost.record?.createdAt
+            val quoteData = remember(quotedPost, now) {
+                createdAt?.let { StandardCards.quote(quotedPost, (now - it).roundComponent()) }
+            }
+            StandardCardSlot(
+                contract = StandardCards.Quote,
+                key = quotedPost.uri.uri,
+                data = quoteData,
             ) {
-                PaneStickySharedElement(
-                    boundsTransform = sharedElementBoundsTransform,
-                    clipInOverlayDuringTransition = paneOverlayClip,
-                    modifier = Modifier
-                        .size(24.dp)
-                        .align(Alignment.CenterVertically),
-                    sharedContentState = rememberSharedContentState(
-                        key = quotedPost.avatarSharedElementKey(sharedElementPrefix),
-                    ),
-                ) {
-                    AsyncImage(
-                        modifier = Modifier
-                            .fillParentAxisIfFixedOrWrap()
-                            .clickable {
+                Column {
+                    Row(
+                        horizontalArrangement = spacedBy(8.dp),
+                    ) {
+                        PaneStickySharedElement(
+                            boundsTransform = sharedElementBoundsTransform,
+                            clipInOverlayDuringTransition = paneOverlayClip,
+                            modifier = Modifier
+                                .size(24.dp)
+                                .align(Alignment.CenterVertically),
+                            sharedContentState = rememberSharedContentState(
+                                key = quotedPost.avatarSharedElementKey(sharedElementPrefix),
+                            ),
+                        ) {
+                            AsyncImage(
+                                modifier = Modifier
+                                    .fillParentAxisIfFixedOrWrap()
+                                    .clickable {
+                                        onProfileClicked(quotedPost, author)
+                                    },
+                                args = ImageArgs(
+                                    url = author.avatar?.uri,
+                                    contentDescription = author.displayName ?: author.handle.id,
+                                    contentScale = ContentScale.Crop,
+                                    shape = PolygonShape.Circle,
+                                ),
+                            )
+                        }
+                        PostHeadline(
+                            now = now,
+                            createdAt = quotedPost.record?.createdAt ?: remember { Clock.System.now() },
+                            author = author,
+                            postId = quotedPost.cid,
+                            sharedElementPrefix = sharedElementPrefix,
+                            paneTransitionScope = paneTransitionScope,
+                            onPostClicked = onClick,
+                            onAuthorClicked = {
                                 onProfileClicked(quotedPost, author)
                             },
-                        args = ImageArgs(
-                            url = author.avatar?.uri,
-                            contentDescription = author.displayName ?: author.handle.id,
-                            contentScale = ContentScale.Crop,
-                            shape = PolygonShape.Circle,
-                        ),
-                    )
-                }
-                PostHeadline(
-                    now = now,
-                    createdAt = quotedPost.record?.createdAt ?: remember { Clock.System.now() },
-                    author = author,
-                    postId = quotedPost.cid,
-                    sharedElementPrefix = sharedElementPrefix,
-                    paneTransitionScope = paneTransitionScope,
-                    onPostClicked = onClick,
-                    onAuthorClicked = {
-                        onProfileClicked(quotedPost, author)
-                    },
-                )
-            }
-            Spacer(Modifier.height(2.dp))
-            PostText(
-                post = quotedPost,
-                sharedElementPrefix = sharedElementPrefix,
-                paneTransitionScope = paneTransitionScope,
-                maxLines = 3,
-                modifier = Modifier,
-                onClick = onClick,
-                onLinkTargetClicked = onLinkTargetClicked,
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            val uriHandler = LocalUriHandler.current
-            SensitiveContentBox(
-                modifier = Modifier,
-                isBlurred = mediaBlurred,
-                canUnblur = canUnblurMedia,
-                label = stringResource(Res.string.sensitive_media),
-                icon = appliedLabels.blurredMediaSeverity.icon(),
-                onUnblurClicked = {
-                    hasClickedThroughSensitiveMedia = true
-                },
-            ) {
-                when (val embed = quotedPost.embed) {
-                    is ExternalEmbed -> PostExternalEmbed(
-                        feature = embed,
-                        externalRecord = quotedPost.externalEmbeddedRecord,
-                        postUri = quotedPost.uri,
+                        )
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    PostText(
+                        post = quotedPost,
                         sharedElementPrefix = sharedElementPrefix,
-                        isBlurred = mediaBlurred,
                         paneTransitionScope = paneTransitionScope,
-                        // Quotes are exclusively in blog view types
-                        presentation = Timeline.Presentation.Text.WithEmbed,
-                        onUriClicked = { uri ->
-                            uriHandler.openUri(uri.uri)
-                        },
-                        onRecordClicked = onEmbeddedRecordClicked,
-                        onRecordInteraction = onRecordInteraction,
+                        maxLines = 3,
+                        modifier = Modifier,
+                        onClick = onClick,
+                        onLinkTargetClicked = onLinkTargetClicked,
                     )
 
-                    is MediaList -> PostMedia(
-                        modifier = Modifier
-                            .wrapContentWidth()
-                            .heightIn(max = 140.dp),
-                        feature = embed,
-                        postUri = quotedPost.uri,
-                        sharedElementPrefix = sharedElementPrefix,
-                        isBlurred = mediaBlurred,
-                        matchHeightConstraintsFirst = true,
-                        paneTransitionScope = paneTransitionScope,
-                        onMediaClicked = { index ->
-                            onPostMediaClicked(embed, index, quotedPost)
-                        },
-                        // Quotes are exclusively in blog view types
-                        presentation = Timeline.Presentation.Text.WithEmbed,
-                    )
+                    Spacer(Modifier.height(8.dp))
 
-                    UnknownEmbed -> UnknownPostPost(onClick = {})
-                    is Video -> PostVideo(
-                        modifier = Modifier
-                            .wrapContentWidth()
-                            .heightIn(max = 140.dp),
-                        video = embed,
-                        postUri = quotedPost.uri,
-                        paneTransitionScope = paneTransitionScope,
-                        sharedElementPrefix = sharedElementPrefix,
+                    val uriHandler = LocalUriHandler.current
+                    SensitiveContentBox(
+                        modifier = Modifier,
                         isBlurred = mediaBlurred,
-                        matchHeightConstraintsFirst = true,
-                        // Quote videos only show in text and embeds
-                        presentation = Timeline.Presentation.Text.WithEmbed,
-                        onClicked = {
-                            onPostMediaClicked(embed, 0, quotedPost)
+                        canUnblur = canUnblurMedia,
+                        label = stringResource(Res.string.sensitive_media),
+                        icon = appliedLabels.blurredMediaSeverity.icon(),
+                        onUnblurClicked = {
+                            hasClickedThroughSensitiveMedia = true
                         },
-                    )
+                    ) {
+                        when (val embed = quotedPost.embed) {
+                            is ExternalEmbed -> PostExternalEmbed(
+                                feature = embed,
+                                externalRecord = quotedPost.externalEmbeddedRecord,
+                                postUri = quotedPost.uri,
+                                sharedElementPrefix = sharedElementPrefix,
+                                isBlurred = mediaBlurred,
+                                paneTransitionScope = paneTransitionScope,
+                                // Quotes are exclusively in blog view types
+                                presentation = Timeline.Presentation.Text.WithEmbed,
+                                onUriClicked = { uri ->
+                                    uriHandler.openUri(uri.uri)
+                                },
+                                onRecordClicked = onEmbeddedRecordClicked,
+                                onRecordInteraction = onRecordInteraction,
+                            )
 
-                    null -> Unit
+                            is MediaList -> PostMedia(
+                                modifier = Modifier
+                                    .wrapContentWidth()
+                                    .heightIn(max = 140.dp),
+                                feature = embed,
+                                postUri = quotedPost.uri,
+                                sharedElementPrefix = sharedElementPrefix,
+                                isBlurred = mediaBlurred,
+                                matchHeightConstraintsFirst = true,
+                                paneTransitionScope = paneTransitionScope,
+                                onMediaClicked = { index ->
+                                    onPostMediaClicked(embed, index, quotedPost)
+                                },
+                                // Quotes are exclusively in blog view types
+                                presentation = Timeline.Presentation.Text.WithEmbed,
+                            )
+
+                            UnknownEmbed -> UnknownPostPost(onClick = {})
+                            is Video -> PostVideo(
+                                modifier = Modifier
+                                    .wrapContentWidth()
+                                    .heightIn(max = 140.dp),
+                                video = embed,
+                                postUri = quotedPost.uri,
+                                paneTransitionScope = paneTransitionScope,
+                                sharedElementPrefix = sharedElementPrefix,
+                                isBlurred = mediaBlurred,
+                                matchHeightConstraintsFirst = true,
+                                // Quote videos only show in text and embeds
+                                presentation = Timeline.Presentation.Text.WithEmbed,
+                                onClicked = {
+                                    onPostMediaClicked(embed, 0, quotedPost)
+                                },
+                            )
+
+                            null -> Unit
+                        }
+                    }
                 }
             }
         }

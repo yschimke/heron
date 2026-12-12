@@ -26,11 +26,13 @@ import com.tunjid.heron.data.core.models.LinkTarget
 import com.tunjid.heron.data.core.models.Profile
 import com.tunjid.heron.data.core.models.ProfileWithViewerState
 import com.tunjid.heron.data.core.types.Id
+import com.tunjid.heron.data.core.types.LinkedRecordUri
 import com.tunjid.heron.data.core.types.ProfileHandleOrId
 import com.tunjid.heron.data.core.types.ProfileId
 import com.tunjid.heron.data.core.types.RecordUri
 import com.tunjid.heron.data.core.types.UnknownRecordUri
 import com.tunjid.heron.data.core.types.UnresolvableProfileException
+import com.tunjid.heron.data.core.types.Uri
 import com.tunjid.heron.data.core.types.profileId
 import com.tunjid.heron.data.core.types.recordKey
 import com.tunjid.heron.data.core.types.recordUriOrNull
@@ -191,6 +193,11 @@ internal class OfflineProfileLookup(
         val profileId = uri.profileId()
         if (Did.Regex.matches(profileId.id)) return uri
         val did = lookupProfileDid(profileId) ?: return uri
+        // recordUriOrNull types only collections Heron knows; a linked record keeps its own type.
+        @Suppress("UNCHECKED_CAST")
+        if (uri is LinkedRecordUri) return LinkedRecordUri(
+            uri = "${Uri.Host.AtProto.prefix}${did.did}/${uri.collection}/${uri.recordKey.value}",
+        ) as T
         @Suppress("UNCHECKED_CAST")
         return recordUriOrNull(
             profileId = ProfileId(did.did),

@@ -22,11 +22,13 @@ import com.tunjid.heron.data.database.daos.EmbedDao
 import com.tunjid.heron.data.database.daos.EventDao
 import com.tunjid.heron.data.database.daos.FeedGeneratorDao
 import com.tunjid.heron.data.database.daos.LabelDao
+import com.tunjid.heron.data.database.daos.LinkedRecordDao
 import com.tunjid.heron.data.database.daos.ListDao
 import com.tunjid.heron.data.database.daos.MessageDao
 import com.tunjid.heron.data.database.daos.NotificationsDao
 import com.tunjid.heron.data.database.daos.PostDao
 import com.tunjid.heron.data.database.daos.ProfileDao
+import com.tunjid.heron.data.database.daos.RcCardDao
 import com.tunjid.heron.data.database.daos.RockskyDao
 import com.tunjid.heron.data.database.daos.StandardSiteDao
 import com.tunjid.heron.data.database.daos.StarterPackDao
@@ -40,6 +42,7 @@ import com.tunjid.heron.data.database.entities.FeedGeneratorEntity
 import com.tunjid.heron.data.database.entities.LabelDefinitionEntity
 import com.tunjid.heron.data.database.entities.LabelEntity
 import com.tunjid.heron.data.database.entities.LabelerEntity
+import com.tunjid.heron.data.database.entities.LinkedRecordEntity
 import com.tunjid.heron.data.database.entities.ListEntity
 import com.tunjid.heron.data.database.entities.ListMemberEntity
 import com.tunjid.heron.data.database.entities.MessageEntity
@@ -51,6 +54,7 @@ import com.tunjid.heron.data.database.entities.PostLikeEntity
 import com.tunjid.heron.data.database.entities.PostThreadDetailsEntity
 import com.tunjid.heron.data.database.entities.PostThreadEntity
 import com.tunjid.heron.data.database.entities.ProfileEntity
+import com.tunjid.heron.data.database.entities.RcCardEntity
 import com.tunjid.heron.data.database.entities.RockskyAlbumEntity
 import com.tunjid.heron.data.database.entities.RockskyArtistEntity
 import com.tunjid.heron.data.database.entities.RockskyScrobbleEntity
@@ -113,6 +117,8 @@ internal class TransactionalMultipleEntitySaverProvider(
     private val standardSiteDao: StandardSiteDao,
     private val rockskyDao: RockskyDao,
     private val eventDao: EventDao,
+    private val rcCardDao: RcCardDao,
+    private val linkedRecordDao: LinkedRecordDao,
     private val transactionWriter: TransactionWriter,
 ) : MultipleEntitySaverProvider {
     override suspend fun saveInTransaction(
@@ -133,6 +139,8 @@ internal class TransactionalMultipleEntitySaverProvider(
             standardSiteDao = standardSiteDao,
             rockskyDao = rockskyDao,
             eventDao = eventDao,
+            rcCardDao = rcCardDao,
+            linkedRecordDao = linkedRecordDao,
         ).apply {
             block()
             flushPendingOperations()
@@ -158,6 +166,8 @@ internal class MultipleEntitySaver(
     private val standardSiteDao: StandardSiteDao,
     private val rockskyDao: RockskyDao,
     private val eventDao: EventDao,
+    private val rcCardDao: RcCardDao,
+    private val linkedRecordDao: LinkedRecordDao,
 ) {
     private val timelineItemEntities = LazyList<TimelineItemEntity>()
 
@@ -247,6 +257,10 @@ internal class MultipleEntitySaver(
     private val standardRecommendationDeletions = LazyList<StandardRecommendationEntity.Deletion>()
 
     private val eventEntities = LazyList<EventEntity>()
+
+    private val rcCardEntities = LazyList<RcCardEntity>()
+
+    private val linkedRecordEntities = LazyList<LinkedRecordEntity>()
     private val rsvpEntities = LazyList<RsvpEntity>()
     private val rsvpDeletions = LazyList<RsvpEntity.Deletion>()
 
@@ -507,6 +521,26 @@ internal class MultipleEntitySaver(
             eventDao.deleteRsvps(rsvpDeletions.list)
         }
 
+        if (rcCardEntities.isNotEmpty) {
+            val (fullCardEntities, stubCardEntities) = rcCardEntities.list.partition {
+                it.cid != null
+            }
+            rcCardDao.insertOrIgnoreCards(stubCardEntities)
+            rcCardDao.upsertCards(fullCardEntities)
+        }
+
+        if (linkedRecordEntities.isNotEmpty) {
+            val (fullLinkedRecordEntities, stubLinkedRecordEntities) = linkedRecordEntities.list.partition {
+                it.cid != null
+            }
+            linkedRecordDao.insertOrIgnoreLinkedRecords(
+                entities = stubLinkedRecordEntities,
+            )
+            linkedRecordDao.upsertLinkedRecords(
+                entities = fullLinkedRecordEntities,
+            )
+        }
+
         if (rockskyArtistEntities.isNotEmpty) {
             rockskyDao.insertOrPartiallyUpdateArtists(rockskyArtistEntities.list)
         }
@@ -616,6 +650,10 @@ internal class MultipleEntitySaver(
     fun remove(entity: StandardRecommendationEntity.Deletion) = standardRecommendationDeletions.add(entity)
 
     fun add(entity: EventEntity) = eventEntities.add(entity)
+
+    fun add(entity: RcCardEntity) = rcCardEntities.add(entity)
+
+    fun add(entity: LinkedRecordEntity) = linkedRecordEntities.add(entity)
 
     fun add(entity: RsvpEntity) = rsvpEntities.add(entity)
 

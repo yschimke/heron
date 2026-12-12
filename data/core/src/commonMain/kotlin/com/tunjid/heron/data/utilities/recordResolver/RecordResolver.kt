@@ -43,9 +43,11 @@ import com.tunjid.heron.data.core.models.Labeler
 import com.tunjid.heron.data.core.models.LabelerPreference
 import com.tunjid.heron.data.core.models.Like
 import com.tunjid.heron.data.core.models.LinkPreview
+import com.tunjid.heron.data.core.models.LinkedRecord
 import com.tunjid.heron.data.core.models.ListMember
 import com.tunjid.heron.data.core.models.Post
 import com.tunjid.heron.data.core.models.Profile
+import com.tunjid.heron.data.core.models.RcCard
 import com.tunjid.heron.data.core.models.Record
 import com.tunjid.heron.data.core.models.Record.Reference
 import com.tunjid.heron.data.core.models.Repost
@@ -72,6 +74,8 @@ import com.tunjid.heron.data.core.types.GenericUri
 import com.tunjid.heron.data.core.types.ImageUri
 import com.tunjid.heron.data.core.types.LabelerUri
 import com.tunjid.heron.data.core.types.LikeUri
+import com.tunjid.heron.data.core.types.LinkedRecordId
+import com.tunjid.heron.data.core.types.LinkedRecordUri
 import com.tunjid.heron.data.core.types.ListMemberUri
 import com.tunjid.heron.data.core.types.ListUri
 import com.tunjid.heron.data.core.types.PostId
@@ -80,6 +84,8 @@ import com.tunjid.heron.data.core.types.ProfileHandle
 import com.tunjid.heron.data.core.types.ProfileId
 import com.tunjid.heron.data.core.types.ProfileLinkUri
 import com.tunjid.heron.data.core.types.ProfileVerificationUri
+import com.tunjid.heron.data.core.types.RcCardId
+import com.tunjid.heron.data.core.types.RcCardUri
 import com.tunjid.heron.data.core.types.RecordUri
 import com.tunjid.heron.data.core.types.RepostUri
 import com.tunjid.heron.data.core.types.RsvpId
@@ -105,17 +111,21 @@ import com.tunjid.heron.data.database.TransactionWriter
 import com.tunjid.heron.data.database.daos.EventDao
 import com.tunjid.heron.data.database.daos.FeedGeneratorDao
 import com.tunjid.heron.data.database.daos.LabelDao
+import com.tunjid.heron.data.database.daos.LinkedRecordDao
 import com.tunjid.heron.data.database.daos.ListDao
 import com.tunjid.heron.data.database.daos.PostDao
 import com.tunjid.heron.data.database.daos.ProfileDao
+import com.tunjid.heron.data.database.daos.RcCardDao
 import com.tunjid.heron.data.database.daos.StandardSiteDao
 import com.tunjid.heron.data.database.daos.StarterPackDao
 import com.tunjid.heron.data.database.daos.ThreadGateDao
 import com.tunjid.heron.data.database.entities.PopulatedEventEntity
 import com.tunjid.heron.data.database.entities.PopulatedFeedGeneratorEntity
 import com.tunjid.heron.data.database.entities.PopulatedLabelerEntity
+import com.tunjid.heron.data.database.entities.PopulatedLinkedRecordEntity
 import com.tunjid.heron.data.database.entities.PopulatedListEntity
 import com.tunjid.heron.data.database.entities.PopulatedPostEntity
+import com.tunjid.heron.data.database.entities.PopulatedRcCardEntity
 import com.tunjid.heron.data.database.entities.PopulatedRecordEntity
 import com.tunjid.heron.data.database.entities.PopulatedStandardDocumentEntity
 import com.tunjid.heron.data.database.entities.PopulatedStandardPublicationEntity
@@ -127,6 +137,7 @@ import com.tunjid.heron.data.di.IODispatcher
 import com.tunjid.heron.data.logging.LogPriority
 import com.tunjid.heron.data.logging.logcat
 import com.tunjid.heron.data.logging.loggableText
+import com.tunjid.heron.data.network.BlueskyJson
 import com.tunjid.heron.data.network.NetworkService
 import com.tunjid.heron.data.network.currentSessionContext
 import com.tunjid.heron.data.network.models.asExternalModel
@@ -154,7 +165,9 @@ import com.tunjid.heron.data.utilities.toOutcome
 import com.tunjid.heron.data.utilities.withRefresh
 import community.lexicon.calendar.Rsvp as LexiconRsvp
 import dev.zacsweers.metro.Inject
+import ee.schimke.rc.Card as LexiconRcCard
 import io.ktor.client.HttpClient
+import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -182,6 +195,7 @@ import sh.christian.ozone.api.AtUri
 import sh.christian.ozone.api.Did
 import sh.christian.ozone.api.Nsid
 import sh.christian.ozone.api.RKey
+import sh.christian.ozone.api.model.JsonContent
 import site.standard.Document
 import site.standard.graph.Recommend
 import site.standard.graph.Subscription
@@ -259,6 +273,8 @@ internal class OfflineRecordResolver(
     private val standardSiteDao: StandardSiteDao,
     private val starterPackDao: StarterPackDao,
     private val eventDao: EventDao,
+    private val rcCardDao: RcCardDao,
+    private val linkedRecordDao: LinkedRecordDao,
     private val profileLookup: ProfileLookup,
     private val savedStateDataSource: SavedStateDataSource,
     private val networkService: NetworkService,
@@ -330,6 +346,8 @@ internal class OfflineRecordResolver(
         val documentUris = LazyList<StandardDocumentUri>()
         val publicationUris = LazyList<StandardPublicationUri>()
         val eventUris = LazyList<EventUri>()
+        val rcCardUris = LazyList<RcCardUri>()
+        val linkedRecordUris = LazyList<LinkedRecordUri>()
 
         uris.forEach { uri ->
             when (uri) {
@@ -341,6 +359,8 @@ internal class OfflineRecordResolver(
                 is StandardDocumentUri -> documentUris.add(uri)
                 is StandardPublicationUri -> publicationUris.add(uri)
                 is EventUri -> eventUris.add(uri)
+                is RcCardUri -> rcCardUris.add(uri)
+                is LinkedRecordUri -> linkedRecordUris.add(uri)
             }
         }
 
@@ -378,6 +398,10 @@ internal class OfflineRecordResolver(
                     .toDistinctUntilChangedFlowOrEmpty {
                         eventDao.events(viewingProfileId?.id, it)
                     },
+                rcCardUris.list
+                    .toDistinctUntilChangedFlowOrEmpty(rcCardDao::cards),
+                linkedRecordUris.list
+                    .toDistinctUntilChangedFlowOrEmpty(linkedRecordDao::linkedRecords),
             ),
         ) { populatedRecordLists ->
             val unresolvedPosts = mutableListOf<PopulatedPostEntity>()
@@ -762,6 +786,48 @@ internal class OfflineRecordResolver(
                         .asExternalModel()
                 }
 
+            is RcCardUri -> fetchRecordAndSaveCreator(uri, viewingProfileId)
+                .mapCatchingUnlessCancelled { response ->
+                    val card = response.value.decodeAs<LexiconRcCard>()
+                    multipleEntitySaverProvider.saveInTransaction {
+                        add(
+                            rcCardUri = uri,
+                            rcCardCid = RcCardId(requireNotNull(response.cid).cid),
+                            card = card,
+                        )
+                    }
+                    rcCardDao.card(uri)
+                        .filterNotNull()
+                        .first()
+                        .asExternalModel()
+                }
+
+            is LinkedRecordUri -> fetchRecordAndSaveCreator(
+                recordUri = uri,
+                viewingProfileId = viewingProfileId,
+            )
+                .mapCatchingUnlessCancelled { response ->
+                    multipleEntitySaverProvider.saveInTransaction {
+                        add(
+                            linkedRecordUri = uri,
+                            linkedRecordCid = LinkedRecordId(
+                                id = requireNotNull(response.cid).cid,
+                            ),
+                            value = BlueskyJson.encodeToString(
+                                serializer = JsonContent.serializer(),
+                                value = response.value,
+                            ),
+                            fetchedAt = Clock.System.now(),
+                        )
+                    }
+                    linkedRecordDao.linkedRecord(
+                        uri = uri,
+                    )
+                        .filterNotNull()
+                        .first()
+                        .asExternalModel()
+                }
+
             is RsvpUri -> fetchRecordAndSaveCreator(uri, viewingProfileId)
                 .mapCatchingUnlessCancelled { response ->
                     val rsvp = response.value.decodeAs<LexiconRsvp>()
@@ -863,6 +929,10 @@ internal class OfflineRecordResolver(
                 standardSiteDao.deleteRecommendation(uri)
             }
             is EventUri -> eventDao.deleteEvent(uri)
+            is RcCardUri -> rcCardDao.deleteCard(uri)
+            is LinkedRecordUri -> linkedRecordDao.deleteLinkedRecord(
+                uri = uri,
+            )
             is RsvpUri -> transactionWriter.inTransaction {
                 eventDao.decrementRsvpCounts(
                     rsvpUri = uri,
@@ -1062,6 +1132,8 @@ private fun PopulatedRecordEntity.toEmbeddableModel(
     is PopulatedStandardPublicationEntity -> asExternalModel()
     is PopulatedStarterPackEntity -> asExternalModel()
     is PopulatedEventEntity -> asExternalModel()
+    is PopulatedRcCardEntity -> asExternalModel()
+    is PopulatedLinkedRecordEntity -> asExternalModel()
     is PopulatedPostEntity -> asExternalModel(
         embeddedRecords = postEmbedLookup(this),
     )
@@ -1079,6 +1151,10 @@ private fun PopulatedRecordEntity.needsRefreshing() =
         is PopulatedStandardPublicationEntity,
         -> this.entity.cid == null && entity.url == Collections.PLACEHOLDER_URL
         is PopulatedEventEntity,
+        -> this.entity.cid == null
+        is PopulatedRcCardEntity,
+        -> this.entity.cid == null
+        is PopulatedLinkedRecordEntity,
         -> this.entity.cid == null
     }
 
@@ -1099,7 +1175,8 @@ private inline fun PopulatedPostEntity.lookupEmbeddableRecords(
 
 /**
  * Stable ordering for a [Post]'s embedded records: (1) quoted post, (2) other bluesky embedded
- * records (feed generator/list/starter pack/labeler), (3) standard-site records, (4) events.
+ * records (feed generator/list/starter pack/labeler), (3) standard-site records, (4) events,
+ * (5) Remote Compose cards, (6) records in collections without a dedicated type.
  */
 private fun embeddedRecordOrder(record: Record.Embeddable): Int = when (record) {
     is Post -> 0
@@ -1114,6 +1191,10 @@ private fun embeddedRecordOrder(record: Record.Embeddable): Int = when (record) 
     -> 3
     is Event,
     -> 4
+    is RcCard,
+    -> 5
+    is LinkedRecord,
+    -> 6
 }
 
 private const val RefreshBufferSize = 64

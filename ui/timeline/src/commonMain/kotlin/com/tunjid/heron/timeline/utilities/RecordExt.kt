@@ -30,6 +30,7 @@ import com.tunjid.heron.data.core.models.FeedList
 import com.tunjid.heron.data.core.models.Labeler
 import com.tunjid.heron.data.core.models.Post
 import com.tunjid.heron.data.core.models.Profile
+import com.tunjid.heron.data.core.models.RcCard
 import com.tunjid.heron.data.core.models.Record
 import com.tunjid.heron.data.core.models.StarterPack
 import com.tunjid.heron.data.core.types.EmbeddableRecordUri
@@ -38,9 +39,11 @@ import com.tunjid.heron.data.core.types.FeedGeneratorUri
 import com.tunjid.heron.data.core.types.GenericUri
 import com.tunjid.heron.data.core.types.ImageUri
 import com.tunjid.heron.data.core.types.LabelerUri
+import com.tunjid.heron.data.core.types.LinkedRecordUri
 import com.tunjid.heron.data.core.types.ListUri
 import com.tunjid.heron.data.core.types.PostUri
 import com.tunjid.heron.data.core.types.ProfileId
+import com.tunjid.heron.data.core.types.RcCardUri
 import com.tunjid.heron.data.core.types.RecordUri
 import com.tunjid.heron.data.core.types.StandardDocumentUri
 import com.tunjid.heron.data.core.types.StandardPublicationUri
@@ -205,6 +208,13 @@ fun EmbeddableRecordUri.shareUri(): GenericUri =
                 authorId = profileId(),
                 recordKey = recordKey,
             ).uri
+            // Card pages open anywhere, and Heron resolves them back to the card.
+            is RcCardUri -> RcCard.pageLink(
+                authorId = profileId(),
+                recordKey = recordKey,
+            ).uri
+            // Linked records have no page every client opens; share their AT URI.
+            is LinkedRecordUri -> uri
         },
     )
 
@@ -225,6 +235,8 @@ fun EmbeddableRecordUri.collectionShape() = when (this) {
     is StandardDocumentUri -> DocumentCollectionShape
     is StandardPublicationUri -> DocumentCollectionShape
     is EventUri -> DocumentCollectionShape
+    is RcCardUri -> DocumentCollectionShape
+    is LinkedRecordUri -> DocumentCollectionShape
 }
 
 // A stone that swells to one side, like one left in a cove by the tide.

@@ -1,0 +1,17 @@
+{
+  "id": "heron/link", "major": 1, "title": "Link card", "dataSource": "App",
+  "inputs": {
+    "title": { "type": "string", "required": true, "maxLength": 300 },
+    "description": { "type": "string", "maxLength": 300 },
+    "domain": { "type": "string", "required": true, "maxLength": 80, "description": "the link's host, without www." },
+    "thumbnail": { "type": "image", "description": "the preview image; a card without one draws text only" },
+    "hasThumbnail": { "type": "bool", "default": false },
+    "theme.onSurface": { "type": "color", "role": "onSurface" },
+    "theme.onSurfaceVariant": { "type": "color", "role": "onSurfaceVariant" },
+    "theme.surfaceVariant": { "type": "color", "role": "surfaceVariant" }
+  },
+  "examples": {
+    "text": { "title": "Remote Compose templates in production", "description": "How server-driven UI ships safely.", "domain": "livery.coo.ee" },
+    "thumbnail": { "title": "Remote Compose templates in production", "description": "How server-driven UI ships safely.", "domain": "livery.coo.ee", "thumbnail": "app:thumb", "hasThumbnail": true }
+  }
+}

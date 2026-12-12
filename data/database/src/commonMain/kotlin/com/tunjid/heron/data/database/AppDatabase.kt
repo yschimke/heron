@@ -29,12 +29,14 @@ import com.tunjid.heron.data.database.daos.EmbedDao
 import com.tunjid.heron.data.database.daos.EventDao
 import com.tunjid.heron.data.database.daos.FeedGeneratorDao
 import com.tunjid.heron.data.database.daos.LabelDao
+import com.tunjid.heron.data.database.daos.LinkedRecordDao
 import com.tunjid.heron.data.database.daos.ListDao
 import com.tunjid.heron.data.database.daos.MessageDao
 import com.tunjid.heron.data.database.daos.NotificationsDao
 import com.tunjid.heron.data.database.daos.PostDao
 import com.tunjid.heron.data.database.daos.PostDraftDao
 import com.tunjid.heron.data.database.daos.ProfileDao
+import com.tunjid.heron.data.database.daos.RcCardDao
 import com.tunjid.heron.data.database.daos.RockskyDao
 import com.tunjid.heron.data.database.daos.StandardSiteDao
 import com.tunjid.heron.data.database.daos.StarterPackDao
@@ -48,6 +50,7 @@ import com.tunjid.heron.data.database.entities.FeedGeneratorEntity
 import com.tunjid.heron.data.database.entities.LabelDefinitionEntity
 import com.tunjid.heron.data.database.entities.LabelEntity
 import com.tunjid.heron.data.database.entities.LabelerEntity
+import com.tunjid.heron.data.database.entities.LinkedRecordEntity
 import com.tunjid.heron.data.database.entities.ListEntity
 import com.tunjid.heron.data.database.entities.ListMemberEntity
 import com.tunjid.heron.data.database.entities.MessageEntity
@@ -62,6 +65,7 @@ import com.tunjid.heron.data.database.entities.PostRepostEntity
 import com.tunjid.heron.data.database.entities.PostThreadDetailsEntity
 import com.tunjid.heron.data.database.entities.PostThreadEntity
 import com.tunjid.heron.data.database.entities.ProfileEntity
+import com.tunjid.heron.data.database.entities.RcCardEntity
 import com.tunjid.heron.data.database.entities.RockskyAlbumEntity
 import com.tunjid.heron.data.database.entities.RockskyArtistEntity
 import com.tunjid.heron.data.database.entities.RockskyScrobbleEntity
@@ -121,7 +125,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
 @Database(
-    version = 58,
+    version = 60,
     entities = [
         BookmarkEntity::class,
         PostDraftEntity::class,
@@ -175,6 +179,8 @@ import kotlinx.coroutines.IO
         StandardRecommendationEntity::class,
         EventEntity::class,
         RsvpEntity::class,
+        RcCardEntity::class,
+        LinkedRecordEntity::class,
         RockskyTrackEntity::class,
         RockskyScrobbleEntity::class,
         RockskyAlbumEntity::class,
@@ -303,6 +309,10 @@ import kotlinx.coroutines.IO
             to = 58,
             spec = Migration57To58RsvpAuthorAutoMigration::class,
         ),
+        // Add Remote Compose cards (ee.schimke.rc.card)
+        AutoMigration(from = 58, to = 59),
+        // Add records linked from posts in collections without a dedicated table
+        AutoMigration(from = 59, to = 60),
     ],
     exportSchema = true,
 )
@@ -328,6 +338,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun standardSiteDao(): StandardSiteDao
     abstract fun rockskyDao(): RockskyDao
     abstract fun eventDao(): EventDao
+    abstract fun rcCardDao(): RcCardDao
+    abstract fun linkedRecordDao(): LinkedRecordDao
 }
 
 // The Room compiler generates the `actual` implementations.

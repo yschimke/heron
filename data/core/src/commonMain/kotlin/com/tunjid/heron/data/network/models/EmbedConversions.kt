@@ -22,9 +22,12 @@ import com.tunjid.heron.data.core.models.StandardPublication
 import com.tunjid.heron.data.core.models.StandardRecommendation
 import com.tunjid.heron.data.core.models.StandardSubscription
 import com.tunjid.heron.data.core.models.stubProfile
+import com.tunjid.heron.data.core.types.EmbeddableRecordUri
 import com.tunjid.heron.data.core.types.GenericId
 import com.tunjid.heron.data.core.types.GenericUri
 import com.tunjid.heron.data.core.types.ImageUri
+import com.tunjid.heron.data.core.types.LinkedRecordId
+import com.tunjid.heron.data.core.types.LinkedRecordUri
 import com.tunjid.heron.data.core.types.ProfileHandle
 import com.tunjid.heron.data.core.types.StandardDocumentId
 import com.tunjid.heron.data.core.types.StandardDocumentUri
@@ -33,6 +36,7 @@ import com.tunjid.heron.data.core.types.StandardPublicationUri
 import com.tunjid.heron.data.core.types.StandardRecommendationUri
 import com.tunjid.heron.data.core.types.StandardSubscriptionUri
 import com.tunjid.heron.data.core.types.asEmbeddableRecordUriOrNull
+import com.tunjid.heron.data.core.types.asLinkedRecordUriOrNull
 import com.tunjid.heron.data.core.types.profileId
 import com.tunjid.heron.data.core.types.recordKey
 import com.tunjid.heron.data.database.entities.postembeds.ExternalEmbedEntity
@@ -192,6 +196,34 @@ internal fun ExternalViewExternal.associatedStandardRefs(): ExternalStandardRefs
         publicationUri = publicationUri,
         publicationCid = publicationCid,
     )
+}
+
+/**
+ * The [ExternalViewExternal.associatedRefs] in collections Heron has no dedicated type for, as
+ * [LinkedRecordUri]s with their strong-ref cids. Refs to collections Heron knows keep their own
+ * paths, like [associatedStandardRefs].
+ */
+internal fun ExternalViewExternal.associatedLinkedRecordRefs(): List<Pair<LinkedRecordUri, LinkedRecordId>> =
+    associatedRefs
+        .orEmpty()
+        .mapNotNull { ref ->
+            val recordUri = ref.uri.atUri.asLinkedRecordUriOrNull() ?: return@mapNotNull null
+            recordUri to LinkedRecordId(
+                id = ref.cid.cid,
+            )
+        }
+
+/**
+ * The [recordUris] Heron read from the link URL that [ExternalViewExternal.associatedRefs] does not
+ * already name. A strong ref carries the record's cid; the same record saved again from its URL has
+ * none, and its row would replace the one with the cid.
+ */
+internal fun ExternalViewExternal.withoutStrongRefs(
+    recordUris: List<EmbeddableRecordUri>,
+): List<EmbeddableRecordUri> {
+    val strongRefUris = associatedRefs.orEmpty().mapTo(HashSet()) { it.uri.atUri }
+    if (strongRefUris.isEmpty()) return recordUris
+    return recordUris.filterNot { it.uri in strongRefUris }
 }
 
 /**

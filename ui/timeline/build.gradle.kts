@@ -35,6 +35,7 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
+                implementation(project(":data:platform"))
                 implementation(project(":ui:core"))
                 implementation(project(":ui:profile"))
                 implementation(project(":ui:media"))
@@ -45,11 +46,23 @@ kotlin {
                 implementation(libs.kotlinx.datetime)
                 implementation(libs.kotlinx.serialization.json)
 
+                implementation(libs.livery.client)
+                implementation(libs.livery.compose)
+                implementation(libs.livery.compose.material3)
+                implementation(libs.livery.projection)
+                implementation(libs.rc.player.compose)
+                implementation(libs.rc.player.edit.stream)
+
                 implementation(libs.tunjid.tiler.tiler)
                 implementation(libs.tunjid.tiler.compose)
 
                 implementation(libs.lifecycle.multiplatform.viewmodel)
                 implementation(libs.lifecycle.multiplatform.viewmodel.compose)
+            }
+        }
+        commonTest {
+            dependencies {
+                implementation(kotlin("test"))
             }
         }
     }
