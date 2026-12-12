@@ -128,8 +128,12 @@ internal object RcCards {
 
     private val votes = MutableStateFlow<Map<String, Int>>(emptyMap())
 
-    /** The actions each card on screen handles, by its plan's decision id and action name. */
-    private val slotActions = MutableStateFlow<Map<String, Map<String, () -> Unit>>>(emptyMap())
+    /**
+     * The actions each card on screen handles, by its plan's decision id: one entry per mounted
+     * card, as two posts can quote the same post.
+     */
+    private val slotActions =
+        MutableStateFlow<Map<String, List<Map<String, () -> Unit>>>>(emptyMap())
 
     /** The option each card was voted for in this session, by post URI. */
     val localVotes: StateFlow<Map<String, Int>> = votes.asStateFlow()
@@ -243,19 +247,31 @@ internal object RcCards {
     }
 
     /**
-     * Routes the contract actions named in [handlers] for the card keyed [itemId] (its plan's
-     * decision id) to them, until [unregisterActions].
+     * Routes the contract actions named in [handlers] for a card keyed [itemId] (its plan's
+     * decision id) to them, until [unregisterActions]. Every card mounted with the same key keeps
+     * its own registration; an action goes to the latest still mounted.
      */
     fun registerActions(
         itemId: String,
         handlers: Map<String, () -> Unit>,
-    ) = slotActions.update { it + (itemId to handlers) }
+    ) = slotActions.update { it + (itemId to it[itemId].orEmpty() + listOf(handlers)) }
 
-    /** Stops routing [handlers] for [itemId], unless another card has replaced them since. */
+    /** Stops routing to [handlers], one card's registration for [itemId]. */
     fun unregisterActions(
         itemId: String,
         handlers: Map<String, () -> Unit>,
-    ) = slotActions.update { if (it[itemId] === handlers) it - itemId else it }
+    ) = slotActions.update { all ->
+        val remaining = all[itemId].orEmpty().filterNot { it === handlers }
+        if (remaining.isEmpty()) all - itemId else all + (itemId to remaining)
+    }
+
+    /** The handler for [action] of the card keyed [itemId]: the latest one mounted. */
+    fun actionHandler(
+        itemId: String,
+        action: String,
+    ): (() -> Unit)? = slotActions.value[itemId]
+        ?.lastOrNull { action in it }
+        ?.get(action)
 
     /**
      * The data [card] binds, with the [vote] made in this session marked on its option. Null when
@@ -350,7 +366,10 @@ internal object RcCards {
         action: String,
     ) {
         val itemId = plan.decisionId ?: return
-        val handler = slotActions.value[itemId]?.get(action) ?: return
+        val handler = actionHandler(
+            itemId = itemId,
+            action = action,
+        ) ?: return
         withContext(Dispatchers.Main) { handler() }
     }
 

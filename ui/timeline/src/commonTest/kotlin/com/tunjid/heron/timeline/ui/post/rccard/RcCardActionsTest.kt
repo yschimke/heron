@@ -26,6 +26,7 @@ import ee.schimke.livery.protocol.TemplateEntry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import okio.ByteString
 
@@ -84,6 +85,43 @@ class RcCardActionsTest {
         )
     }
 
+    @Test
+    fun registerActions_twoCardsOfOnePost_eachKeepItsRegistration() {
+        val calls = mutableListOf<String>()
+        val first = mapOf<String, () -> Unit>("profile" to { calls += "first" })
+        val second = mapOf<String, () -> Unit>("profile" to { calls += "second" })
+        RcCards.registerActions(
+            itemId = ItemId,
+            handlers = first,
+        )
+        RcCards.registerActions(
+            itemId = ItemId,
+            handlers = second,
+        )
+        RcCards.unregisterActions(
+            itemId = ItemId,
+            handlers = second,
+        )
+        RcCards.actionHandler(
+            itemId = ItemId,
+            action = "profile",
+        )?.invoke()
+        RcCards.unregisterActions(
+            itemId = ItemId,
+            handlers = first,
+        )
+        assertEquals(
+            expected = listOf("first"),
+            actual = calls,
+        )
+        assertNull(
+            actual = RcCards.actionHandler(
+                itemId = ItemId,
+                action = "profile",
+            ),
+        )
+    }
+
     private fun ready(
         emits: List<String>,
     ) = PlanResult.Ready(
@@ -113,3 +151,5 @@ class RcCardActionsTest {
         ),
     )
 }
+
+private const val ItemId = "at://did:plc:alice/app.bsky.feed.post/3kquoted"
