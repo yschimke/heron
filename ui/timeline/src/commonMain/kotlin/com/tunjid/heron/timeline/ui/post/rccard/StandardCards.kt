@@ -33,6 +33,12 @@ internal object StandardCards {
     const val Record = "heron/record@1"
     const val Quote = "heron/quote@1"
 
+    /** The `heron/quote@1` minor Heron implements: 1 added the `profile` action. */
+    const val QuoteMinor = 1
+
+    /** `heron/quote@1`'s action that opens the quoted author's profile. */
+    const val QuoteProfileAction = "profile"
+
     fun link(embed: ExternalEmbed): JsonObject = buildJsonObject {
         text("title", embed.title, 300)
         text("description", embed.description, 300)

@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -118,11 +119,17 @@ internal object RcCards {
     /** The `app:vote` action of `social/poll@1`. */
     private const val VoteAction = "app:vote"
 
+    /** The `app:profile` action of `heron/quote@1`. */
+    private const val ProfileAction = "app:profile"
+
     private val clock = Clock { kotlin.time.Clock.System.now().toEpochMilliseconds() }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val votes = MutableStateFlow<Map<String, Int>>(emptyMap())
+
+    /** The actions each card on screen handles, by its plan's decision id and action name. */
+    private val slotActions = MutableStateFlow<Map<String, Map<String, () -> Unit>>>(emptyMap())
 
     /** The option each card was voted for in this session, by post URI. */
     val localVotes: StateFlow<Map<String, Int>> = votes.asStateFlow()
@@ -139,7 +146,8 @@ internal object RcCards {
 
     /**
      * Plans one of Heron's own cards ([StandardCards]) for [contract], keyed by [itemId], with the
-     * catalog's current design for it.
+     * catalog's current design for it. [minor] is the contract minor Heron implements, and a
+     * template that doesn't emit every one of [requiredActions] falls back.
      */
     suspend fun plan(
         livery: Livery,
@@ -147,12 +155,21 @@ internal object RcCards {
         itemId: String,
         data: JsonObject,
         theme: Bindings,
+        minor: Int? = null,
+        requiredActions: Set<String> = emptySet(),
     ): PlanResult = try {
-        livery.planner.forAppData(
-            query = TemplateQuery(contract = contract, caps = InApp),
-            data = data,
-            extra = theme,
-            decisionId = itemId,
+        requireActions(
+            plan = livery.planner.forAppData(
+                query = TemplateQuery(
+                    contract = contract,
+                    caps = InApp,
+                    minor = minor,
+                ),
+                data = data,
+                extra = theme,
+                decisionId = itemId,
+            ),
+            actions = requiredActions,
         )
     } catch (e: CancellationException) {
         throw e
@@ -212,6 +229,35 @@ internal object RcCards {
     }
 
     /**
+     * [plan], or a fallback when its template can't emit one of [actions]: a template published
+     * before the contract had them would drop a tap Heron's own card handles.
+     */
+    fun requireActions(
+        plan: PlanResult,
+        actions: Set<String>,
+    ): PlanResult {
+        if (plan !is PlanResult.Ready || actions.isEmpty()) return plan
+        val missing = actions - plan.plan.template.entry.emits.toSet()
+        return if (missing.isEmpty()) plan
+        else PlanResult.Fallback("template doesn't emit ${missing.sorted().joinToString()}")
+    }
+
+    /**
+     * Routes the contract actions named in [handlers] for the card keyed [itemId] (its plan's
+     * decision id) to them, until [unregisterActions].
+     */
+    fun registerActions(
+        itemId: String,
+        handlers: Map<String, () -> Unit>,
+    ) = slotActions.update { it + (itemId to handlers) }
+
+    /** Stops routing [handlers] for [itemId], unless another card has replaced them since. */
+    fun unregisterActions(
+        itemId: String,
+        handlers: Map<String, () -> Unit>,
+    ) = slotActions.update { if (it[itemId] === handlers) it - itemId else it }
+
+    /**
      * The data [card] binds, with the [vote] made in this session marked on its option. Null when
      * the card's data isn't a JSON object.
      */
@@ -264,7 +310,10 @@ internal object RcCards {
         )
         val events = EventSink { }
         val actions = ActionRouter(
-            handlers = mapOf(VoteAction to { plan, _, args -> vote(plan, args) }),
+            handlers = mapOf(
+                VoteAction to { plan, _, args -> vote(plan, args) },
+                ProfileAction to { plan, action, _ -> slotAction(plan, action) },
+            ),
             // Cards open no links until the catalog says which.
             urlAllowlist = { false },
             events = events,
@@ -293,6 +342,16 @@ internal object RcCards {
             planner = SlotPlanner(repository, events, clock),
             repository = repository,
         )
+    }
+
+    /** Runs the card's own handler for [action], on the main thread, where it navigates. */
+    private suspend fun slotAction(
+        plan: RenderPlan,
+        action: String,
+    ) {
+        val itemId = plan.decisionId ?: return
+        val handler = slotActions.value[itemId]?.get(action) ?: return
+        withContext(Dispatchers.Main) { handler() }
     }
 
     private fun vote(

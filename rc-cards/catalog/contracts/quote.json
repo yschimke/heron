@@ -1,5 +1,5 @@
 {
-  "id": "heron/quote", "major": 1, "title": "Quoted post", "dataSource": "App",
+  "id": "heron/quote", "major": 1, "minor": 1, "title": "Quoted post", "dataSource": "App",
   "inputs": {
     "name": { "type": "string", "required": true, "maxLength": 64 },
     "handle": { "type": "string", "required": true, "maxLength": 253, "description": "with its @" },
@@ -9,6 +9,9 @@
     "theme.onSurface": { "type": "color", "role": "onSurface" },
     "theme.onSurfaceVariant": { "type": "color", "role": "onSurfaceVariant" },
     "theme.surfaceVariant": { "type": "color", "role": "surfaceVariant" }
+  },
+  "actions": {
+    "profile": { "kind": "app:profile", "since": 1, "description": "opens the quoted author's profile: tapping their avatar, name or handle" }
   },
   "examples": {
     "default": { "name": "Alice", "handle": "@alice.bsky.social", "time": "2h", "text": "Cards from a template, drawn in the timeline.", "avatar": "app:avatar" }

@@ -107,6 +107,14 @@ internal fun QuotedPost(
                 contract = StandardCards.Quote,
                 key = quotedPost.uri.uri,
                 data = quoteData,
+                minor = StandardCards.QuoteMinor,
+                // A template without it falls back to the native card below, whose author row
+                // opens the profile itself.
+                actions = mapOf(
+                    StandardCards.QuoteProfileAction to {
+                        onProfileClicked(quotedPost, author)
+                    },
+                ),
             ) {
                 Column {
                     Row(

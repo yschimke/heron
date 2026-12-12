@@ -20,8 +20,10 @@ output, never committed. A design that reads a value its contract doesn't declar
 
 In the app, `StandardCardSlot` draws each card from the catalog, and falls back to Heron's own
 composable while the catalog has no template for it, where cards can't play (iOS for now), or when
-its data doesn't bind. The templates have no actions: taps go to the card frame around them, as
-before.
+its data doesn't bind. Taps go to the card frame around them, as before, except for the quote's
+author line: `heron/quote@1` minor 1 adds a `profile` action that opens the author's profile. A
+quote template that doesn't emit it never plays, so the quote draws natively, with its own profile
+tap, until the catalog's design has it.
 
 It is published, signed, as assets of this repository's `rc-cards` release by
 [`scripts/rc-cards/publish-catalog.sh`](../scripts/rc-cards/publish-catalog.sh), from

@@ -28,6 +28,7 @@ import ee.schimke.composeai.rccreation.compose.layout.RemoteRow
 import ee.schimke.composeai.rccreation.compose.layout.RemoteText
 import ee.schimke.composeai.rccreation.compose.modifier.RemoteModifier
 import ee.schimke.composeai.rccreation.compose.modifier.background
+import ee.schimke.composeai.rccreation.compose.modifier.clickable
 import ee.schimke.composeai.rccreation.compose.modifier.clip
 import ee.schimke.composeai.rccreation.compose.modifier.fillMaxWidth
 import ee.schimke.composeai.rccreation.compose.modifier.height
@@ -43,7 +44,8 @@ import ee.schimke.livery.capture.cmp.LiveryValues
 
 // Heron's standard cards, drawn inside the card frame the timeline already gives an embed
 // (FeatureContainer): no background of their own, the app's colours through theme roles, and the
-// tap handled by the frame, so the templates declare no actions.
+// tap handled by the frame. The one action is the quote's `profile`: its author line opens the
+// author's profile, as Heron's own quote does.
 
 private val OnSurface = Color(0xFF1D1B20)
 private val OnSurfaceVariant = Color(0xFF49454F)
@@ -120,7 +122,7 @@ fun RecordCard(v: LiveryValues) {
     }
 }
 
-/** `heron/quote@1`: a quoted post's author line and text. */
+/** `heron/quote@1`: a quoted post's author line, which opens their profile, and text. */
 @Composable
 @RemoteComposable
 fun QuoteCard(v: LiveryValues) {
@@ -132,7 +134,7 @@ fun QuoteCard(v: LiveryValues) {
         verticalArrangement = RemoteArrangement.spacedBy(6.rdp),
     ) {
         RemoteRow(
-            RemoteModifier.fillMaxWidth(),
+            RemoteModifier.fillMaxWidth().clickable(v.action("profile")),
             horizontalArrangement = RemoteArrangement.spacedBy(6.rdp),
             verticalAlignment = RemoteAlignment.CenterVertically,
         ) {

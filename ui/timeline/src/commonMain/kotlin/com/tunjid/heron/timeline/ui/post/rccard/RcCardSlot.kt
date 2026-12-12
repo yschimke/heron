@@ -18,9 +18,11 @@ package com.tunjid.heron.timeline.ui.post.rccard
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import com.tunjid.heron.data.core.models.RcCard
 import com.tunjid.heron.data.core.types.PostUri
@@ -75,6 +77,10 @@ private data class CardData(
  * [contract], or [fallback], Heron's composable for it, wherever the catalog can't: where cards
  * can't play, before the catalog has a template for [contract], or when [data] is null or doesn't
  * bind. [key] identifies what the card shows, so each keeps its own slot.
+ *
+ * [minor] is the contract minor Heron implements for [contract]. [actions] are the contract's
+ * actions this card handles, by action name: a template plays only if it emits every one of them,
+ * so a template from before an action existed never takes a tap Heron's own card offers.
  */
 @Composable
 internal fun StandardCardSlot(
@@ -82,10 +88,31 @@ internal fun StandardCardSlot(
     key: String,
     data: JsonObject?,
     modifier: Modifier = Modifier,
+    minor: Int? = null,
+    actions: Map<String, () -> Unit> = emptyMap(),
     fallback: @Composable () -> Unit,
 ) {
     val livery = RcCards.livery ?: return fallback()
     if (data == null) return fallback()
+    val currentActions by rememberUpdatedState(actions)
+    val actionNames = actions.keys
+    if (actionNames.isNotEmpty()) {
+        DisposableEffect(key, actionNames) {
+            val handlers = actionNames.associateWith<String, () -> Unit> { name ->
+                { currentActions[name]?.invoke() }
+            }
+            RcCards.registerActions(
+                itemId = key,
+                handlers = handlers,
+            )
+            onDispose {
+                RcCards.unregisterActions(
+                    itemId = key,
+                    handlers = handlers,
+                )
+            }
+        }
+    }
     val theme = MaterialTheme.colorScheme.toLiveryTheme()
     LiverySlot(
         item = key,
@@ -101,6 +128,8 @@ internal fun StandardCardSlot(
             itemId = key,
             data = data,
             theme = theme,
+            minor = minor,
+            requiredActions = actionNames,
         )
     }
 }
